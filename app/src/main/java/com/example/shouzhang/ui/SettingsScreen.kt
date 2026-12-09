@@ -167,7 +167,7 @@ fun SettingsScreen(
             SettingsRow(
                 icon = Icons.Outlined.Storage,
                 title = "数据",
-                subtitle = "清空数据，重新开始",
+                subtitle = "备份、恢复、清空",
                 onClick = onOpenData
             )
         }

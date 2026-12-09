@@ -287,6 +287,37 @@ class LedgerRepository(private val db: LedgerDatabase) {
         }
     }
 
+    suspend fun exportBackupJson(): String {
+        val data = BackupData(
+            accounts = accountDao.getAll(),
+            categories = categoryDao.getAll(),
+            transactions = transactionDao.getAll(),
+            subscriptions = subscriptionDao.getAll(),
+            budgets = budgetDao.getAll()
+        )
+        return BackupCodec.encode(data)
+    }
+
+    fun decodeBackup(text: String): BackupData = BackupCodec.decode(text)
+
+    suspend fun restoreBackup(text: String): BackupData {
+        val data = BackupCodec.decode(text)
+        db.withTransaction {
+            transactionDao.deleteAll()
+            subscriptionDao.deleteAll()
+            budgetDao.deleteAll()
+            accountDao.deleteAll()
+            categoryDao.deleteAll()
+
+            accountDao.insertAll(data.accounts)
+            categoryDao.insertAll(data.categories)
+            transactionDao.insertAll(data.transactions)
+            subscriptionDao.insertAll(data.subscriptions)
+            budgetDao.insertAll(data.budgets)
+        }
+        return data
+    }
+
     suspend fun addAccount(
         name: String,
         type: String,

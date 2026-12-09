@@ -48,6 +48,9 @@ interface CategoryDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<CategoryEntity>)
+
+    @Query("DELETE FROM categories")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -60,6 +63,9 @@ interface TransactionDao {
 
     @Insert
     suspend fun insertAll(items: List<TransactionEntity>)
+
+    @Query("SELECT * FROM transactions ORDER BY id")
+    suspend fun getAll(): List<TransactionEntity>
 
     @Query("SELECT COUNT(*) FROM transactions")
     suspend fun count(): Int
@@ -127,6 +133,9 @@ interface SubscriptionDao {
     @Query("SELECT * FROM subscriptions WHERE isActive = 1")
     suspend fun getAllActive(): List<SubscriptionEntity>
 
+    @Query("SELECT * FROM subscriptions ORDER BY id")
+    suspend fun getAll(): List<SubscriptionEntity>
+
     @Insert
     suspend fun insert(item: SubscriptionEntity): Long
 
@@ -144,6 +153,12 @@ interface BudgetDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(item: BudgetEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<BudgetEntity>)
+
+    @Query("SELECT * FROM budgets ORDER BY id")
+    suspend fun getAll(): List<BudgetEntity>
 
     @Query("DELETE FROM budgets")
     suspend fun deleteAll()
