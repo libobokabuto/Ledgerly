@@ -83,9 +83,18 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
             )
 
-            else -> PlaceholderScreen(
-                title = tab.label,
-                onBack = { tab = AppTab.Overview }
+            AppTab.Calendar -> CalendarScreen(
+                onAdd = { showRecord = true },
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+            )
+
+            AppTab.Report -> ReportScreen(
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+            )
+
+            AppTab.Wallet -> WalletScreen(
+                onAdd = { showRecord = true },
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
             )
         }
 

@@ -205,7 +205,7 @@ fun RecordSheet(
                     accounts.forEach { account ->
                         AccountChip(
                             label = account.name,
-                            dotColor = accountColor(account.colorHex),
+                            dotColor = colorFromHex(account.colorHex),
                             selected = accountId == account.id
                         ) { accountId = account.id }
                     }
@@ -350,10 +350,4 @@ private fun AccountChip(
             color = if (selected) Color(0xFF0B0B0D) else Color(0xFFC4C6CD)
         )
     }
-}
-
-private fun accountColor(hex: String): Color = runCatching {
-    Color(android.graphics.Color.parseColor(hex))
-}.getOrElse {
-    Color(0xFF7FA0E6)
 }

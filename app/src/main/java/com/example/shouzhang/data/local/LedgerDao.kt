@@ -17,6 +17,9 @@ interface AccountDao {
     @Query("SELECT COUNT(*) FROM accounts")
     suspend fun count(): Int
 
+    @Query("UPDATE accounts SET balanceMinor = balanceMinor + :delta WHERE id = :accountId")
+    suspend fun adjustBalance(accountId: Long, delta: Long)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<AccountEntity>)
 }
@@ -61,6 +64,17 @@ interface TransactionDao {
             "LIMIT :limit"
     )
     fun observeRecent(limit: Int): Flow<List<TransactionWithDetails>>
+
+    @Query(
+        "SELECT t.*, c.name AS categoryName, c.colorHex AS categoryColor, " +
+            "a.name AS accountName " +
+            "FROM transactions t " +
+            "LEFT JOIN categories c ON c.id = t.categoryId " +
+            "LEFT JOIN accounts a ON a.id = t.accountId " +
+            "WHERE t.occurredAt >= :start AND t.occurredAt < :end " +
+            "ORDER BY t.occurredAt DESC"
+    )
+    fun observeDetailsBetween(start: Long, end: Long): Flow<List<TransactionWithDetails>>
 }
 
 @Dao

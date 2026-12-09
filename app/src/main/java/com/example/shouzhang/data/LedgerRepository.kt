@@ -24,6 +24,8 @@ class LedgerRepository(private val db: LedgerDatabase) {
     val subscriptions = subscriptionDao.observeActive()
 
     fun observeMonth(start: Long, end: Long) = transactionDao.observeBetween(start, end)
+    fun observeDetailsBetween(start: Long, end: Long) =
+        transactionDao.observeDetailsBetween(start, end)
     fun observeRecent(limit: Int) = transactionDao.observeRecent(limit)
     fun observeBudget(month: String) = budgetDao.observeForMonth(month)
 
@@ -33,19 +35,22 @@ class LedgerRepository(private val db: LedgerDatabase) {
         accountId: Long,
         note: String
     ) {
-        transactionDao.insert(
-            TransactionEntity(
-                type = "EXPENSE",
-                amountMinor = amountMinor,
-                currency = "CNY",
-                fxRate = 1.0,
-                amountBaseMinor = amountMinor,
-                accountId = accountId,
-                categoryId = categoryId,
-                note = note.trim(),
-                occurredAt = System.currentTimeMillis()
+        db.withTransaction {
+            transactionDao.insert(
+                TransactionEntity(
+                    type = "EXPENSE",
+                    amountMinor = amountMinor,
+                    currency = "CNY",
+                    fxRate = 1.0,
+                    amountBaseMinor = amountMinor,
+                    accountId = accountId,
+                    categoryId = categoryId,
+                    note = note.trim(),
+                    occurredAt = System.currentTimeMillis()
+                )
             )
-        )
+            accountDao.adjustBalance(accountId, -amountMinor)
+        }
     }
 
     suspend fun seedIfNeeded() {
@@ -72,10 +77,10 @@ class LedgerRepository(private val db: LedgerDatabase) {
             categoryDao.insertAll(
                 listOf(
                     CategoryEntity(1, "餐饮", "restaurant", "#E08060", "EXPENSE", 1),
-                    CategoryEntity(2, "咖啡", "coffee", "#D99A5B", "EXPENSE", 2),
+                    CategoryEntity(2, "咖啡", "coffee", "#C9CBD2", "EXPENSE", 2),
                     CategoryEntity(3, "交通", "bus", "#7FA0E6", "EXPENSE", 3),
-                    CategoryEntity(4, "购物", "shopping", "#A5A7AE", "EXPENSE", 4),
-                    CategoryEntity(5, "居住", "home", "#C9CBD2", "EXPENSE", 5),
+                    CategoryEntity(4, "购物", "shopping", "#E08060", "EXPENSE", 4),
+                    CategoryEntity(5, "居住", "home", "#5B8DEF", "EXPENSE", 5),
                     CategoryEntity(6, "工资", "income", "#8CB4FF", "INCOME", 6),
                     CategoryEntity(7, "其他", "other", "#6F717A", "EXPENSE", 7)
                 )

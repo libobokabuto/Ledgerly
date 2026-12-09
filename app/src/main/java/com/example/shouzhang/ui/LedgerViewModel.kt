@@ -27,7 +27,9 @@ data class OverviewUiState(
     val subscriptions: List<SubscriptionEntity> = emptyList(),
     val dueCount: Int = 0,
     val dueTotalMinor: Long = 0,
-    val tomorrowCount: Int = 0
+    val tomorrowCount: Int = 0,
+    val negativeCount: Int = 0,
+    val debtTotalMinor: Long = 0
 )
 
 class LedgerViewModel(application: Application) : AndroidViewModel(application) {
@@ -62,8 +64,9 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         monthTransactions,
         recentTransactions,
         budget,
-        subscriptions
-    ) { transactions, recent, currentBudget, subs ->
+        subscriptions,
+        accounts
+    ) { transactions, recent, currentBudget, subs, accountList ->
         val expense = transactions
             .filter { it.type == "EXPENSE" }
             .sumOf { it.amountBaseMinor }
@@ -88,7 +91,10 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
             dueTotalMinor = dueSubs.sumOf { it.amountMinor },
             tomorrowCount = dueSubs.count {
                 LocalDate.ofEpochDay(it.nextDueEpochDay) == today.plusDays(1)
-            }
+            },
+            negativeCount = accountList.count { it.balanceMinor < 0 },
+            debtTotalMinor = accountList.filter { it.balanceMinor < 0 }
+                .sumOf { -it.balanceMinor }
         )
     }.stateIn(
         viewModelScope,

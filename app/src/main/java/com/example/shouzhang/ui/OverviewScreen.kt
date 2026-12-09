@@ -87,8 +87,10 @@ fun OverviewScreen(
         Spacer(Modifier.height(16.dp))
         SummaryCard(uiState, onToast)
 
-        Spacer(Modifier.height(12.dp))
-        AlertCard(onToast)
+        if (uiState.negativeCount > 0) {
+            Spacer(Modifier.height(12.dp))
+            AlertCard(uiState, onToast)
+        }
 
         Spacer(Modifier.height(18.dp))
         SectionHeader(title = "随手记", hint = "点一下，记一笔")
@@ -290,7 +292,7 @@ private fun SummaryCard(uiState: OverviewUiState, onToast: (String) -> Unit) {
 }
 
 @Composable
-private fun AlertCard(onToast: (String) -> Unit) {
+private fun AlertCard(uiState: OverviewUiState, onToast: (String) -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Row(
         modifier = Modifier
@@ -319,14 +321,14 @@ private fun AlertCard(onToast: (String) -> Unit) {
         Spacer(Modifier.size(10.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                "2 张卡余额不足",
+                "${uiState.negativeCount} 个账户有欠款",
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color(0xFFEBC08F)
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                "缺口 ¥1,861.63 · 去钱包看看",
+                "欠款 ${formatMoney(uiState.debtTotalMinor)} · 去钱包看看",
                 fontSize = 10.5.sp,
                 color = Color(0xFFB88E63)
             )
@@ -557,7 +559,7 @@ private fun TransactionRow(
 ) {
     val tx = item.transaction
     val title = tx.note.ifBlank { item.categoryName ?: "未分类" }
-    val tint = parseColor(item.categoryColor)
+    val tint = colorFromHex(item.categoryColor)
     val icon = categoryIcon(item.categoryName)
 
     Row(
@@ -589,20 +591,4 @@ private fun TransactionRow(
             color = if (tx.type == "EXPENSE") Ink else Positive
         )
     }
-}
-
-private fun categoryIcon(name: String?): ImageVector = when (name) {
-    "咖啡" -> Icons.Outlined.LocalCafe
-    "餐饮" -> Icons.Outlined.Restaurant
-    "交通" -> Icons.Outlined.DirectionsBus
-    "购物" -> Icons.Outlined.ShoppingBag
-    "居住" -> Icons.Outlined.Home
-    "工资" -> Icons.Outlined.Payments
-    else -> Icons.Outlined.ReceiptLong
-}
-
-private fun parseColor(hex: String?): Color = runCatching {
-    Color(android.graphics.Color.parseColor(hex ?: "#A5A7AE"))
-}.getOrElse {
-    Color(0xFFA5A7AE)
 }
