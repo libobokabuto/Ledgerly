@@ -30,6 +30,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.shouzhang.data.local.AccountEntity
+import com.example.shouzhang.data.local.CategoryEntity
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
@@ -54,12 +57,36 @@ import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecordSheet(onDismiss: () -> Unit) {
+fun RecordSheet(
+    categories: List<CategoryEntity>,
+    accounts: List<AccountEntity>,
+    onDismiss: () -> Unit,
+    onSave: (amountMinor: Long, categoryId: Long, accountId: Long, note: String) -> Unit
+) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var amount by remember { mutableStateOf("15.90") }
-    var category by remember { mutableStateOf("咖啡") }
-    var account by remember { mutableStateOf("微信") }
+    val expenseCategories = remember(categories) {
+        categories.filter { it.type == "EXPENSE" }
+    }
+
+    var amount by remember { mutableStateOf("") }
+    var categoryId by remember { mutableStateOf<Long?>(null) }
+    var accountId by remember { mutableStateOf<Long?>(null) }
+    var note by remember { mutableStateOf("") }
+
+    LaunchedEffect(expenseCategories) {
+        if (categoryId == null) {
+            categoryId = expenseCategories.firstOrNull { it.name == "咖啡" }?.id
+                ?: expenseCategories.firstOrNull()?.id
+        }
+    }
+    LaunchedEffect(accounts) {
+        if (accountId == null) {
+            accountId = accounts.firstOrNull { it.name == "微信" }?.id
+                ?: accounts.firstOrNull()?.id
+        }
+    }
+
     val today = remember { LocalDate.now() }
     val todayLabel = "今天 · ${today.monthValue}月${today.dayOfMonth}日"
 
@@ -130,7 +157,18 @@ fun RecordSheet(onDismiss: () -> Unit) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     cursorBrush = SolidColor(Blue),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    decorationBox = { innerTextField ->
+                        if (amount.isEmpty()) {
+                            Text(
+                                "0.00",
+                                fontSize = 40.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Faint.copy(alpha = 0.6f)
+                            )
+                        }
+                        innerTextField()
+                    }
                 )
                 Text("CNY", fontSize = 10.5.sp, color = Faint)
             }
@@ -142,18 +180,36 @@ fun RecordSheet(onDismiss: () -> Unit) {
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                listOf("餐饮", "咖啡", "交通", "购物", "居住", "更多").forEach { item ->
-                    SheetChip(label = item, selected = category == item) { category = item }
+                if (expenseCategories.isEmpty()) {
+                    Text("分类加载中…", fontSize = 11.sp, color = Faint)
+                } else {
+                    expenseCategories.forEach { category ->
+                        SheetChip(
+                            label = category.name,
+                            selected = categoryId == category.id
+                        ) { categoryId = category.id }
+                    }
                 }
             }
 
             Spacer(Modifier.height(14.dp))
             Text("账户", fontSize = 11.sp, color = Muted)
             Spacer(Modifier.height(7.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                AccountChip("微信", Color(0xFF1D9A6C), account == "微信") { account = "微信" }
-                AccountChip("支付宝", Color(0xFF2F6FB8), account == "支付宝") { account = "支付宝" }
-                AccountChip("招商银行", Color(0xFFC24B3F), account == "招商银行") { account = "招商银行" }
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (accounts.isEmpty()) {
+                    Text("账户加载中…", fontSize = 11.sp, color = Faint)
+                } else {
+                    accounts.forEach { account ->
+                        AccountChip(
+                            label = account.name,
+                            dotColor = accountColor(account.colorHex),
+                            selected = accountId == account.id
+                        ) { accountId = account.id }
+                    }
+                }
             }
 
             Spacer(Modifier.height(14.dp))
@@ -164,7 +220,7 @@ fun RecordSheet(onDismiss: () -> Unit) {
                     .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("日期", fontSize = 11.sp, color = Muted)
+                Text("日期", fontSize = 11.5.sp, color = Muted)
                 Spacer(Modifier.weight(1f))
                 Text(todayLabel, fontSize = 12.5.sp, color = Ink)
             }
@@ -175,20 +231,50 @@ fun RecordSheet(onDismiss: () -> Unit) {
                     .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("备注", fontSize = 11.sp, color = Muted)
+                Text("备注", fontSize = 11.5.sp, color = Muted)
                 Spacer(Modifier.weight(1f))
-                Text("添加备注（可选）", fontSize = 12.sp, color = Faint)
+                BasicTextField(
+                    value = note,
+                    onValueChange = { note = it.take(30) },
+                    textStyle = TextStyle(fontSize = 12.sp, color = Ink),
+                    singleLine = true,
+                    cursorBrush = SolidColor(Blue),
+                    modifier = Modifier.weight(1f),
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterEnd) {
+                            if (note.isEmpty()) {
+                                Text("添加备注（可选）", fontSize = 12.sp, color = Faint)
+                            }
+                            innerTextField()
+                        }
+                    }
+                )
             }
 
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = {
-                    Toast.makeText(
-                        context,
-                        "已记一笔 ¥$amount · $category（下一步入库）",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    onDismiss()
+                    val minor = parseMoneyToMinor(amount)
+                    val catId = categoryId
+                    val accId = accountId
+                    when {
+                        minor == null || minor <= 0 -> {
+                            Toast.makeText(context, "先输入金额", Toast.LENGTH_SHORT).show()
+                        }
+
+                        catId == null -> {
+                            Toast.makeText(context, "先选分类", Toast.LENGTH_SHORT).show()
+                        }
+
+                        accId == null -> {
+                            Toast.makeText(context, "先选账户", Toast.LENGTH_SHORT).show()
+                        }
+
+                        else -> {
+                            onSave(minor, catId, accId, note)
+                            onDismiss()
+                        }
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -264,4 +350,10 @@ private fun AccountChip(
             color = if (selected) Color(0xFF0B0B0D) else Color(0xFFC4C6CD)
         )
     }
+}
+
+private fun accountColor(hex: String): Color = runCatching {
+    Color(android.graphics.Color.parseColor(hex))
+}.getOrElse {
+    Color(0xFF7FA0E6)
 }

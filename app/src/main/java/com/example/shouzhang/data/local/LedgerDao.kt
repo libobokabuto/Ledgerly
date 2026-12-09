@@ -1,0 +1,82 @@
+package com.example.shouzhang.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface AccountDao {
+    @Query("SELECT * FROM accounts WHERE isArchived = 0 ORDER BY sortOrder, id")
+    fun observeAll(): Flow<List<AccountEntity>>
+
+    @Query("SELECT * FROM accounts ORDER BY id")
+    suspend fun getAll(): List<AccountEntity>
+
+    @Query("SELECT COUNT(*) FROM accounts")
+    suspend fun count(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<AccountEntity>)
+}
+
+@Dao
+interface CategoryDao {
+    @Query("SELECT * FROM categories ORDER BY sortOrder, id")
+    fun observeAll(): Flow<List<CategoryEntity>>
+
+    @Query("SELECT * FROM categories ORDER BY sortOrder, id")
+    suspend fun getAll(): List<CategoryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<CategoryEntity>)
+}
+
+@Dao
+interface TransactionDao {
+    @Insert
+    suspend fun insert(item: TransactionEntity): Long
+
+    @Insert
+    suspend fun insertAll(items: List<TransactionEntity>)
+
+    @Query("SELECT COUNT(*) FROM transactions")
+    suspend fun count(): Int
+
+    @Query(
+        "SELECT * FROM transactions " +
+            "WHERE occurredAt >= :start AND occurredAt < :end " +
+            "ORDER BY occurredAt DESC"
+    )
+    fun observeBetween(start: Long, end: Long): Flow<List<TransactionEntity>>
+
+    @Query(
+        "SELECT t.*, c.name AS categoryName, c.colorHex AS categoryColor, " +
+            "a.name AS accountName " +
+            "FROM transactions t " +
+            "LEFT JOIN categories c ON c.id = t.categoryId " +
+            "LEFT JOIN accounts a ON a.id = t.accountId " +
+            "ORDER BY t.occurredAt DESC " +
+            "LIMIT :limit"
+    )
+    fun observeRecent(limit: Int): Flow<List<TransactionWithDetails>>
+}
+
+@Dao
+interface SubscriptionDao {
+    @Query("SELECT * FROM subscriptions WHERE isActive = 1 ORDER BY nextDueEpochDay ASC")
+    fun observeActive(): Flow<List<SubscriptionEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<SubscriptionEntity>)
+}
+
+@Dao
+interface BudgetDao {
+    @Query("SELECT * FROM budgets WHERE month = :month LIMIT 1")
+    fun observeForMonth(month: String): Flow<BudgetEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(item: BudgetEntity)
+}

@@ -1,6 +1,6 @@
 # 简账 · Android 记账 App
 
-Kotlin + Jetpack Compose 的 Android 记账 App。当前进度：概览页、记一笔弹层、深色主题和玻璃导览已经跑通真机；数据仍是假数据，日历/报告/钱包为占位页。
+Kotlin + Jetpack Compose 的 Android 记账 App。概览页、记一笔、深色主题、玻璃导览已跑通真机；数据已接 Room，记一笔会真正入库。日历/报告/钱包仍是占位页。
 
 - **Android App**：`app/`，Kotlin + Compose
 - **HTML 设计原型**：`android/`，完整四屏视觉稿，见文末
@@ -18,14 +18,25 @@ Kotlin + Jetpack Compose 的 Android 记账 App。当前进度：概览页、记
 - [x] 概览页：月度收支、预算、余额不足、随手记、待扣账单、最近记账
 - [x] 记一笔弹层：金额、分类、账户、日期、备注
 - [x] 深色主题 + 玻璃导览 + 独立搜索圆
+- [x] Room 数据层：账户 / 分类 / 流水 / 订阅 / 预算
+- [x] 记一笔真正入库，月合计和最近记账实时更新
 - [ ] 日历 / 报告 / 钱包（目前占位）
-- [ ] Room 数据层，记一笔真正入库
 - [ ] 背景模糊（Haze）
-- [ ] 订阅 / 周期账单
+- [ ] 订阅 / 周期账单的完整管理（目前只展示种子数据）
 
-![概览](screenshots/phone-overview5.png)
+![概览](screenshots/phone-room5.png)
+
+![最近记账](screenshots/phone-room4.png)
 
 ![记一笔](screenshots/phone-sheet2.png)
+
+## 数据层
+
+- Room + KSP，数据库 `ledger.db`，版本 1
+- 金额用 `Long` 存分；`currency / fxRate / amountBaseMinor` 字段已留，界面先只做人民币
+- 首次启动 seed：6 个账户、7 个分类、7 笔流水、2 个订阅、当月预算
+- `app/schemas/` 已导出，后续加字段时按 Room 迁移写
+- AGP 9 + KSP 需要在 `gradle.properties` 打开 `android.disallowKotlinSourceSets=false`
 
 ---
 

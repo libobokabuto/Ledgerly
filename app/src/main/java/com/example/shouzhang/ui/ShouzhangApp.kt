@@ -43,6 +43,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shouzhang.ui.theme.Bg
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.BlueBright
@@ -60,10 +62,14 @@ enum class AppTab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun ShouzhangApp() {
+fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     var tab by remember { mutableStateOf(AppTab.Overview) }
     var showRecord by remember { mutableStateOf(false) }
     val context = LocalContext.current
+
+    val uiState by ledgerViewModel.uiState.collectAsStateWithLifecycle()
+    val categories by ledgerViewModel.categories.collectAsStateWithLifecycle()
+    val accounts by ledgerViewModel.accounts.collectAsStateWithLifecycle()
 
     Box(
         Modifier
@@ -72,6 +78,7 @@ fun ShouzhangApp() {
     ) {
         when (tab) {
             AppTab.Overview -> OverviewScreen(
+                uiState = uiState,
                 onAdd = { showRecord = true },
                 onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
             )
@@ -112,7 +119,19 @@ fun ShouzhangApp() {
     }
 
     if (showRecord) {
-        RecordSheet(onDismiss = { showRecord = false })
+        RecordSheet(
+            categories = categories,
+            accounts = accounts,
+            onDismiss = { showRecord = false },
+            onSave = { amountMinor, categoryId, accountId, note ->
+                ledgerViewModel.addExpense(amountMinor, categoryId, accountId, note)
+                Toast.makeText(
+                    context,
+                    "已记一笔 ${formatMoney(amountMinor)}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        )
     }
 }
 

@@ -20,13 +20,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DirectionsBus
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocalCafe
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -44,6 +47,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.shouzhang.data.local.SubscriptionEntity
+import com.example.shouzhang.data.local.TransactionWithDetails
 import com.example.shouzhang.ui.theme.Amber
 import com.example.shouzhang.ui.theme.AmberSoft
 import com.example.shouzhang.ui.theme.Blue
@@ -59,20 +64,11 @@ import java.time.LocalDate
 
 @Composable
 fun OverviewScreen(
+    uiState: OverviewUiState,
     onAdd: () -> Unit,
     onToast: (String) -> Unit
 ) {
     val today = remember { LocalDate.now() }
-    val weekday = when (today.dayOfWeek.value) {
-        1 -> "周一"
-        2 -> "周二"
-        3 -> "周三"
-        4 -> "周四"
-        5 -> "周五"
-        6 -> "周六"
-        else -> "周日"
-    }
-    val dateLabel = "${today.monthValue}月${today.dayOfMonth}日"
 
     Column(
         modifier = Modifier
@@ -83,14 +79,13 @@ fun OverviewScreen(
             .padding(top = 8.dp, bottom = 138.dp)
     ) {
         OverviewHeader(
-            weekday = weekday,
-            dateLabel = dateLabel,
+            today = today,
             onAdd = onAdd,
             onToast = onToast
         )
 
         Spacer(Modifier.height(16.dp))
-        SummaryCard(onToast)
+        SummaryCard(uiState, onToast)
 
         Spacer(Modifier.height(12.dp))
         AlertCard(onToast)
@@ -109,17 +104,22 @@ fun OverviewScreen(
         ) {
             Text("待扣账单", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Spacer(Modifier.weight(1f))
+            val tag = when {
+                uiState.tomorrowCount > 0 -> "明天 ${uiState.tomorrowCount} 笔"
+                uiState.dueCount > 0 -> "本月 ${uiState.dueCount} 笔"
+                else -> "暂无"
+            }
             Box(
                 Modifier
                     .clip(RoundedCornerShape(20.dp))
                     .background(AmberSoft)
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
-                Text("明天 1 笔", fontSize = 9.5.sp, color = Amber)
+                Text(tag, fontSize = 9.5.sp, color = Amber)
             }
         }
         Spacer(Modifier.height(8.dp))
-        BillsCard(onToast)
+        BillsCard(uiState, onToast)
 
         Spacer(Modifier.height(18.dp))
         SectionHeader(
@@ -128,14 +128,13 @@ fun OverviewScreen(
             onAction = { onToast("全部流水：下一步接入") }
         )
         Spacer(Modifier.height(8.dp))
-        RecentCard(onToast)
+        RecentCard(uiState, onAdd, onToast)
     }
 }
 
 @Composable
 private fun OverviewHeader(
-    weekday: String,
-    dateLabel: String,
+    today: LocalDate,
     onAdd: () -> Unit,
     onToast: (String) -> Unit
 ) {
@@ -144,10 +143,10 @@ private fun OverviewHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text("$weekday · 今天", fontSize = 11.5.sp, color = Muted)
+            Text("${weekdayLabel(today)} · 今天", fontSize = 11.5.sp, color = Muted)
             Spacer(Modifier.height(2.dp))
             Text(
-                text = dateLabel,
+                text = "${today.monthValue}月${today.dayOfMonth}日",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = Ink,
@@ -171,8 +170,18 @@ private fun OverviewHeader(
 }
 
 @Composable
-private fun SummaryCard(onToast: (String) -> Unit) {
+private fun SummaryCard(uiState: OverviewUiState, onToast: (String) -> Unit) {
     val shape = RoundedCornerShape(18.dp)
+    val expense = uiState.expenseMinor
+    val budget = uiState.budgetMinor
+    val usedPercent = budgetPercent(expense, budget)
+    val remaining = budget - expense
+    val fraction = if (budget > 0) {
+        (expense.toFloat() / budget.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -185,7 +194,7 @@ private fun SummaryCard(onToast: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("12月支出", fontSize = 12.sp, color = Muted)
+            Text("${uiState.monthLabel}支出", fontSize = 12.sp, color = Muted)
             Spacer(Modifier.weight(1f))
             Text(
                 text = "明细",
@@ -198,14 +207,14 @@ private fun SummaryCard(onToast: (String) -> Unit) {
         Spacer(Modifier.height(2.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
-                text = "¥6,280",
+                text = "¥${formatWhole(expense)}",
                 fontSize = 34.sp,
                 fontWeight = FontWeight.Bold,
                 color = Ink,
                 letterSpacing = (-1f).sp
             )
             Text(
-                text = ".52",
+                text = ".${formatCents(expense)}",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Ink,
@@ -213,7 +222,7 @@ private fun SummaryCard(onToast: (String) -> Unit) {
             )
             Spacer(Modifier.weight(1f))
             Text(
-                text = "49 笔",
+                text = "${uiState.transactionCount} 笔",
                 fontSize = 11.5.sp,
                 color = Faint,
                 modifier = Modifier.padding(bottom = 4.dp)
@@ -224,7 +233,7 @@ private fun SummaryCard(onToast: (String) -> Unit) {
             Text("收入", fontSize = 11.5.sp, color = Muted)
             Spacer(Modifier.size(4.dp))
             Text(
-                "+¥18,600.00",
+                "+${formatMoney(uiState.incomeMinor)}",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Positive
@@ -235,7 +244,7 @@ private fun SummaryCard(onToast: (String) -> Unit) {
             Text("结余", fontSize = 11.5.sp, color = Muted)
             Spacer(Modifier.size(4.dp))
             Text(
-                "¥12,319.48",
+                formatBalance(uiState.balanceMinor),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Ink
@@ -243,13 +252,23 @@ private fun SummaryCard(onToast: (String) -> Unit) {
         }
 
         Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("预算已用 52%", fontSize = 10.5.sp, color = Muted)
-            Text("还剩 ¥5,719.48", fontSize = 10.5.sp, color = Muted)
+        if (budget > 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("预算已用 $usedPercent%", fontSize = 10.5.sp, color = Muted)
+                Text(
+                    if (remaining >= 0) "还剩 ${formatMoney(remaining)}"
+                    else "超支 ${formatMoney(-remaining)}",
+                    fontSize = 10.5.sp,
+                    color = if (remaining >= 0) Muted else Amber
+                )
+            }
+        } else {
+            Text("还未设置预算", fontSize = 10.5.sp, color = Faint)
         }
+
         Spacer(Modifier.height(6.dp))
         Box(
             Modifier
@@ -258,12 +277,14 @@ private fun SummaryCard(onToast: (String) -> Unit) {
                 .clip(RoundedCornerShape(3.dp))
                 .background(Color.White.copy(alpha = 0.08f))
         ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(0.52f)
-                    .fillMaxHeight()
-                    .background(Color(0xFFE8E8EB))
-            )
+            if (fraction > 0f) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(fraction)
+                        .fillMaxHeight()
+                        .background(Color(0xFFE8E8EB))
+                )
+            }
         }
     }
 }
@@ -402,7 +423,7 @@ private fun QuickAction(
 }
 
 @Composable
-private fun BillsCard(onToast: (String) -> Unit) {
+private fun BillsCard(uiState: OverviewUiState, onToast: (String) -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier
@@ -411,56 +432,50 @@ private fun BillsCard(onToast: (String) -> Unit) {
             .background(Surface)
             .border(1.dp, Line, shape)
     ) {
-        BillRow(
-            name = "Claude Max",
-            subtitle = "12月10日 · 明天",
-            amount = "¥834.31",
-            original = "$124.99",
-            icon = Icons.Outlined.AutoAwesome,
-            tint = Color(0xFFE08060),
-            background = Color(0x24E08060)
-        )
-        HorizontalDivider(color = LineSoft, thickness = 1.dp)
-        BillRow(
-            name = "Telegram Premium",
-            subtitle = "12月12日 · 周六",
-            amount = "¥33.31",
-            original = "$4.99",
-            icon = Icons.Outlined.Send,
-            tint = Color(0xFF69AEE0),
-            background = Color(0x2469AEE0)
-        )
-        HorizontalDivider(color = LineSoft, thickness = 1.dp)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onToast("18 个周期账单：下一步接入") }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("本月还要扣 ", fontSize = 11.sp, color = Muted)
-            Text("¥1,489.44", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-            Spacer(Modifier.weight(1f))
-            Icon(
-                imageVector = Icons.Outlined.ChevronRight,
-                contentDescription = null,
-                tint = Color(0xFFB4B8C0),
-                modifier = Modifier.size(16.dp)
+        if (uiState.subscriptions.isEmpty()) {
+            Text(
+                "暂无待扣账单",
+                fontSize = 12.sp,
+                color = Faint,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 18.dp)
             )
+        } else {
+            uiState.subscriptions.forEachIndexed { index, sub ->
+                BillRow(sub)
+                if (index < uiState.subscriptions.lastIndex) {
+                    HorizontalDivider(color = LineSoft, thickness = 1.dp)
+                }
+            }
+            HorizontalDivider(color = LineSoft, thickness = 1.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onToast("18 个周期账单：下一步接入") }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("本月还要扣 ", fontSize = 11.sp, color = Muted)
+                Text(
+                    formatMoney(uiState.dueTotalMinor),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Ink
+                )
+                Spacer(Modifier.weight(1f))
+                Icon(
+                    imageVector = Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    tint = Color(0xFFB4B8C0),
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun BillRow(
-    name: String,
-    subtitle: String,
-    amount: String,
-    original: String,
-    icon: ImageVector,
-    tint: Color,
-    background: Color
-) {
+private fun BillRow(sub: SubscriptionEntity) {
+    val (icon, tint, background) = subscriptionVisual(sub.name)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -470,21 +485,55 @@ private fun BillRow(
         AppTile(icon = icon, tint = tint, background = background)
         Spacer(Modifier.size(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text(sub.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Spacer(Modifier.height(2.dp))
-            Text(subtitle, fontSize = 10.5.sp, color = Faint)
+            Text(dueLabel(sub.nextDueEpochDay), fontSize = 10.5.sp, color = Faint)
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(amount, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-            Spacer(Modifier.height(1.dp))
-            Text(original, fontSize = 10.sp, color = Faint)
-        }
+        Text(
+            formatMoney(sub.amountMinor),
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Ink
+        )
     }
 }
 
+private fun subscriptionVisual(name: String): Triple<ImageVector, Color, Color> = when {
+    name.contains("Claude", ignoreCase = true) ->
+        Triple(Icons.Outlined.AutoAwesome, Color(0xFFE08060), Color(0x24E08060))
+
+    name.contains("Telegram", ignoreCase = true) ->
+        Triple(Icons.AutoMirrored.Outlined.Send, Color(0xFF69AEE0), Color(0x2469AEE0))
+
+    else ->
+        Triple(Icons.Outlined.ReceiptLong, Color(0xFFA5A7AE), Color(0x14FFFFFF))
+}
+
 @Composable
-private fun RecentCard(onToast: (String) -> Unit) {
+private fun RecentCard(
+    uiState: OverviewUiState,
+    onAdd: () -> Unit,
+    onToast: (String) -> Unit
+) {
     val shape = RoundedCornerShape(18.dp)
+    if (uiState.recent.isEmpty()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(Surface)
+                .border(1.dp, Line, shape)
+                .clickable(onClick = onAdd)
+                .padding(vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("还没有记账", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Spacer(Modifier.height(4.dp))
+            Text("点这里或右上角 + 记第一笔", fontSize = 11.sp, color = Faint)
+        }
+        return
+    }
+
     Column(
         Modifier
             .fillMaxWidth()
@@ -492,46 +541,25 @@ private fun RecentCard(onToast: (String) -> Unit) {
             .background(Surface)
             .border(1.dp, Line, shape)
     ) {
-        TransactionRow(
-            name = "瑞幸咖啡",
-            subtitle = "今天 14:39 · 微信",
-            amount = "-¥12.90",
-            icon = Icons.Outlined.LocalCafe,
-            tint = Color(0xFF7FA0E6),
-            background = Color(0x247FA0E6)
-        )
-        HorizontalDivider(color = LineSoft, thickness = 1.dp)
-        TransactionRow(
-            name = "麦当劳",
-            subtitle = "今天 12:31 · 支付宝",
-            amount = "-¥27.20",
-            icon = Icons.Outlined.Restaurant,
-            tint = Color(0xFFE08060),
-            background = Color(0x24E08060)
-        )
-        HorizontalDivider(color = LineSoft, thickness = 1.dp)
-        TransactionRow(
-            name = "便利店早餐",
-            subtitle = "今天 07:45 · 微信",
-            amount = "-¥10.00",
-            icon = Icons.Outlined.ShoppingBag,
-            tint = Color(0xFFB9BCC4),
-            background = Color(0x14FFFFFF),
-            onClick = { onToast("流水详情：下一步接入") }
-        )
+        uiState.recent.forEachIndexed { index, item ->
+            TransactionRow(item) { onToast("流水详情：下一步接入") }
+            if (index < uiState.recent.lastIndex) {
+                HorizontalDivider(color = LineSoft, thickness = 1.dp)
+            }
+        }
     }
 }
 
 @Composable
 private fun TransactionRow(
-    name: String,
-    subtitle: String,
-    amount: String,
-    icon: ImageVector,
-    tint: Color,
-    background: Color,
-    onClick: () -> Unit = {}
+    item: TransactionWithDetails,
+    onClick: () -> Unit
 ) {
+    val tx = item.transaction
+    val title = tx.note.ifBlank { item.categoryName ?: "未分类" }
+    val tint = parseColor(item.categoryColor)
+    val icon = categoryIcon(item.categoryName)
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -539,13 +567,42 @@ private fun TransactionRow(
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AppTile(icon = icon, tint = tint, background = background)
+        AppTile(
+            icon = icon,
+            tint = tint,
+            background = tint.copy(alpha = 0.14f)
+        )
         Spacer(Modifier.size(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(name, fontSize = 13.sp, color = Ink)
+            Text(title, fontSize = 13.sp, color = Ink)
             Spacer(Modifier.height(2.dp))
-            Text(subtitle, fontSize = 10.5.sp, color = Faint)
+            Text(
+                "${transactionTimeLabel(tx.occurredAt)} · ${item.accountName ?: "未选账户"}",
+                fontSize = 10.5.sp,
+                color = Faint
+            )
         }
-        Text(amount, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+        Text(
+            formatSignedMoney(tx.amountMinor, tx.type == "EXPENSE"),
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (tx.type == "EXPENSE") Ink else Positive
+        )
     }
+}
+
+private fun categoryIcon(name: String?): ImageVector = when (name) {
+    "咖啡" -> Icons.Outlined.LocalCafe
+    "餐饮" -> Icons.Outlined.Restaurant
+    "交通" -> Icons.Outlined.DirectionsBus
+    "购物" -> Icons.Outlined.ShoppingBag
+    "居住" -> Icons.Outlined.Home
+    "工资" -> Icons.Outlined.Payments
+    else -> Icons.Outlined.ReceiptLong
+}
+
+private fun parseColor(hex: String?): Color = runCatching {
+    Color(android.graphics.Color.parseColor(hex ?: "#A5A7AE"))
+}.getOrElse {
+    Color(0xFFA5A7AE)
 }
