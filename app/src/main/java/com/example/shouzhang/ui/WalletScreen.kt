@@ -53,6 +53,7 @@ fun WalletScreen(
     onToast: (String) -> Unit,
     onSettings: () -> Unit,
     onManageAccounts: () -> Unit,
+    onAccountClick: (Long) -> Unit,
     viewModel: WalletViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -105,7 +106,7 @@ fun WalletScreen(
             onAction = onManageAccounts
         )
         Spacer(Modifier.height(8.dp))
-        AccountList(state.assets, isDebt = false, onToast = onToast)
+        AccountList(state.assets, isDebt = false, onAccountClick = onAccountClick)
 
         Spacer(Modifier.height(18.dp))
         SectionHeader(
@@ -113,7 +114,7 @@ fun WalletScreen(
             hint = "共 ${formatMoney(state.debtTotalMinor)}"
         )
         Spacer(Modifier.height(8.dp))
-        AccountList(state.debts, isDebt = true, onToast = onToast)
+        AccountList(state.debts, isDebt = true, onAccountClick = onAccountClick)
 
         Spacer(Modifier.height(14.dp))
         Text(
@@ -183,7 +184,7 @@ private fun NetCard(state: WalletUiState) {
 private fun AccountList(
     accounts: List<AccountEntity>,
     isDebt: Boolean,
-    onToast: (String) -> Unit
+    onAccountClick: (Long) -> Unit
 ) {
     val shape = RoundedCornerShape(18.dp)
     if (accounts.isEmpty()) {
@@ -213,7 +214,7 @@ private fun AccountList(
             .border(1.dp, Line, shape)
     ) {
         accounts.forEachIndexed { index, account ->
-            AccountRow(account, isDebt)
+            AccountRow(account, isDebt) { onAccountClick(account.id) }
             if (index < accounts.lastIndex) {
                 HorizontalDivider(color = LineSoft, thickness = 1.dp)
             }
@@ -224,11 +225,13 @@ private fun AccountList(
 @Composable
 private fun AccountRow(
     account: AccountEntity,
-    isDebt: Boolean
+    isDebt: Boolean,
+    onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

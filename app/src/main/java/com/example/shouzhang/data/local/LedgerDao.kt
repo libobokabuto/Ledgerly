@@ -49,6 +49,15 @@ interface CategoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<CategoryEntity>)
 
+    @Insert
+    suspend fun insert(item: CategoryEntity): Long
+
+    @Update
+    suspend fun update(item: CategoryEntity)
+
+    @Delete
+    suspend fun delete(item: CategoryEntity)
+
     @Query("DELETE FROM categories")
     suspend fun deleteAll()
 }
@@ -69,6 +78,16 @@ interface TransactionDao {
 
     @Query("SELECT COUNT(*) FROM transactions")
     suspend fun count(): Int
+
+    @Query("SELECT COUNT(*) FROM transactions WHERE categoryId = :categoryId")
+    suspend fun countByCategory(categoryId: Long): Int
+
+    @Query(
+        "SELECT COUNT(*) FROM transactions " +
+            "WHERE note = :note AND amountMinor = :amountMinor " +
+            "AND occurredAt >= :start AND occurredAt < :end"
+    )
+    suspend fun countMatching(note: String, amountMinor: Long, start: Long, end: Long): Int
 
     @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): TransactionEntity?
@@ -142,6 +161,9 @@ interface SubscriptionDao {
     @Query("DELETE FROM subscriptions")
     suspend fun deleteAll()
 
+    @Update
+    suspend fun update(item: SubscriptionEntity)
+
     @Delete
     suspend fun delete(item: SubscriptionEntity)
 }
@@ -162,4 +184,30 @@ interface BudgetDao {
 
     @Query("DELETE FROM budgets")
     suspend fun deleteAll()
+}
+@Dao
+interface TransferDao {
+    @Insert
+    suspend fun insert(item: TransferEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<TransferEntity>)
+
+    @Query("SELECT * FROM transfers ORDER BY occurredAt DESC")
+    fun observeAll(): Flow<List<TransferEntity>>
+
+    @Query(
+        "SELECT * FROM transfers WHERE fromAccountId = :accountId OR toAccountId = :accountId " +
+            "ORDER BY occurredAt DESC"
+    )
+    fun observeForAccount(accountId: Long): Flow<List<TransferEntity>>
+
+    @Query("SELECT * FROM transfers ORDER BY id")
+    suspend fun getAll(): List<TransferEntity>
+
+    @Query("DELETE FROM transfers")
+    suspend fun deleteAll()
+
+    @Delete
+    suspend fun delete(item: TransferEntity)
 }

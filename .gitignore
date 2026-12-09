@@ -24,3 +24,5 @@ reference/
 *.keystore
 *.apk
 *.aab
+keystore.properties
+keystore/

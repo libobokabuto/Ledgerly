@@ -8,7 +8,10 @@ import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.DirectionsBus
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocalCafe
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Wallet
@@ -21,7 +24,10 @@ fun categoryIcon(name: String?): ImageVector = when (name) {
     "交通" -> Icons.Outlined.DirectionsBus
     "购物" -> Icons.Outlined.ShoppingBag
     "居住" -> Icons.Outlined.Home
-    "工资" -> Icons.Outlined.Payments
+    "工资", "奖金" -> Icons.Outlined.Payments
+    "退款" -> Icons.Outlined.Replay
+    "理财" -> Icons.Outlined.TrendingUp
+    "其他收入" -> Icons.Outlined.MoreHoriz
     else -> Icons.AutoMirrored.Outlined.ReceiptLong
 }
 

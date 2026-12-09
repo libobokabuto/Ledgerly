@@ -2,9 +2,9 @@ package com.example.shouzhang.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Bg = Color(0xFF0B0B0D)
-val Surface = Color(0xFF161618)
-val SurfaceHigh = Color(0xFF1A1A1D)
+val Bg: Color get() = if (ThemeState.oledBlack) Color.Black else Color(0xFF0B0B0D)
+val Surface: Color get() = if (ThemeState.oledBlack) Color(0xFF0A0A0C) else Color(0xFF161618)
+val SurfaceHigh: Color get() = if (ThemeState.oledBlack) Color(0xFF101012) else Color(0xFF1A1A1D)
 
 val Ink = Color(0xFFF4F4F6)
 val Muted = Color(0xFF9A9CA4)

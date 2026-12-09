@@ -5,6 +5,7 @@ import com.example.shouzhang.data.local.BudgetEntity
 import com.example.shouzhang.data.local.CategoryEntity
 import com.example.shouzhang.data.local.SubscriptionEntity
 import com.example.shouzhang.data.local.TransactionEntity
+import com.example.shouzhang.data.local.TransferEntity
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -13,12 +14,13 @@ data class BackupData(
     val categories: List<CategoryEntity> = emptyList(),
     val transactions: List<TransactionEntity> = emptyList(),
     val subscriptions: List<SubscriptionEntity> = emptyList(),
-    val budgets: List<BudgetEntity> = emptyList()
+    val budgets: List<BudgetEntity> = emptyList(),
+    val transfers: List<TransferEntity> = emptyList()
 )
 
 object BackupCodec {
     private const val APP_ID = "shouzhang"
-    private const val FORMAT_VERSION = 1
+    private const val FORMAT_VERSION = 2
 
     fun encode(data: BackupData): String {
         val root = JSONObject()
@@ -40,6 +42,9 @@ object BackupCodec {
         root.put("budgets", JSONArray().apply {
             data.budgets.forEach { put(budgetJson(it)) }
         })
+        root.put("transfers", JSONArray().apply {
+            data.transfers.forEach { put(transferJson(it)) }
+        })
         return root.toString(2)
     }
 
@@ -59,7 +64,8 @@ object BackupCodec {
             categories = categories,
             transactions = root.optJSONArray("transactions").objects { it.toTransaction() },
             subscriptions = root.optJSONArray("subscriptions").objects { it.toSubscription() },
-            budgets = root.optJSONArray("budgets").objects { it.toBudget() }
+            budgets = root.optJSONArray("budgets").objects { it.toBudget() },
+            transfers = root.optJSONArray("transfers").objects { it.toTransfer() }
         )
     }
 
@@ -120,6 +126,17 @@ object BackupCodec {
         put("currency", b.currency)
     }
 
+    private fun transferJson(t: TransferEntity) = JSONObject().apply {
+        put("id", t.id)
+        put("fromAccountId", t.fromAccountId)
+        put("toAccountId", t.toAccountId)
+        put("amountMinor", t.amountMinor)
+        put("currency", t.currency)
+        put("note", t.note)
+        put("occurredAt", t.occurredAt)
+        put("createdAt", t.createdAt)
+    }
+
     private fun JSONObject.toAccount() = AccountEntity(
         id = optLong("id"),
         name = optString("name"),
@@ -175,6 +192,17 @@ object BackupCodec {
         month = optString("month"),
         amountMinor = optLong("amountMinor"),
         currency = optString("currency", "CNY")
+    )
+
+    private fun JSONObject.toTransfer() = TransferEntity(
+        id = optLong("id"),
+        fromAccountId = optLong("fromAccountId"),
+        toAccountId = optLong("toAccountId"),
+        amountMinor = optLong("amountMinor"),
+        currency = optString("currency", "CNY"),
+        note = optString("note"),
+        occurredAt = optLong("occurredAt"),
+        createdAt = optLong("createdAt", optLong("occurredAt"))
     )
 
     private fun <T> JSONArray?.objects(block: (JSONObject) -> T): List<T> {

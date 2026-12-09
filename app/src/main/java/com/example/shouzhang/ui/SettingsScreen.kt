@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -69,11 +70,12 @@ import com.example.shouzhang.ui.theme.Line
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Surface
+import com.example.shouzhang.ui.theme.ThemeState
 
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
-    onOpenSubscriptions: () -> Unit,
+    onOpenBookkeeping: () -> Unit,
     onOpenData: () -> Unit,
     onToast: (String) -> Unit
 ) {
@@ -130,7 +132,7 @@ fun SettingsScreen(
                 icon = Icons.AutoMirrored.Outlined.ReceiptLong,
                 title = "记账",
                 subtitle = "周期账单与固定扣款",
-                onClick = onOpenSubscriptions
+                onClick = onOpenBookkeeping
             )
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             SettingsRow(
@@ -179,6 +181,22 @@ fun SettingsScreen(
                 title = "外观",
                 subtitle = "深色模式、藏起金额",
                 trailing = "固定深色"
+            )
+            HorizontalDivider(color = LineSoft, thickness = 1.dp)
+            SettingsRow(
+                icon = Icons.Outlined.DarkMode,
+                title = "纯黑背景",
+                subtitle = "OLED 纯黑，省电也更安静",
+                trailing = if (ThemeState.oledBlack) "开" else "关",
+                onClick = { ThemeState.setOledBlack(context, !ThemeState.oledBlack) }
+            )
+            HorizontalDivider(color = LineSoft, thickness = 1.dp)
+            SettingsRow(
+                icon = Icons.Outlined.VisibilityOff,
+                title = "隐藏金额",
+                subtitle = "所有金额显示为 ••••",
+                trailing = if (Privacy.hidden) "开" else "关",
+                onClick = { Privacy.setHidden(context, !Privacy.hidden) }
             )
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             SettingsRow(

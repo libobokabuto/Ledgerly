@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +47,10 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shouzhang.data.local.TransactionWithDetails
+import com.example.shouzhang.widget.QuickRecord
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
 import com.example.shouzhang.ui.theme.Bg
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.BlueBright
@@ -73,7 +78,20 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     var showData by remember { mutableStateOf(false) }
     var showTransactions by remember { mutableStateOf(false) }
     var showAccounts by remember { mutableStateOf(false) }
+    var showBookkeeping by remember { mutableStateOf(false) }
+    var showBudget by remember { mutableStateOf(false) }
+    var showCategories by remember { mutableStateOf(false) }
+    var showTransfer by remember { mutableStateOf(false) }
+    var accountDetailId by remember { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
+    val hazeState = remember { HazeState() }
+    LaunchedEffect(QuickRecord.pending) {
+        if (QuickRecord.pending) {
+            QuickRecord.consume()
+            editingItem = null
+            showRecord = true
+        }
+    }
     val openNewRecord: () -> Unit = {
         editingItem = null
         showRecord = true
@@ -94,7 +112,30 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
             onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
         )
     } else if (showSettings) {
-        if (showData) {
+        if (showBudget) {
+            BudgetScreen(
+                onBack = { showBudget = false },
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+            )
+        } else if (showCategories) {
+            CategoryScreen(
+                onBack = { showCategories = false },
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+            )
+        } else if (showTransfer) {
+            TransferScreen(
+                onBack = { showTransfer = false },
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+            )
+        } else if (showBookkeeping) {
+            BookkeepingScreen(
+                onBack = { showBookkeeping = false },
+                onBudget = { showBudget = true },
+                onCategories = { showCategories = true },
+                onSubscriptions = { showSubscriptions = true },
+                onTransfer = { showTransfer = true }
+            )
+        } else if (showData) {
             DataScreen(
                 onBack = { showData = false },
                 onReset = {
@@ -113,9 +154,10 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
         } else {
             SettingsScreen(
                 onBack = { showSettings = false },
-                onOpenSubscriptions = {
-                    showData = false
-                    showSubscriptions = true
+                onOpenBookkeeping = {
+                    showBudget = false
+                    showCategories = false
+                    showBookkeeping = true
                 },
                 onOpenData = {
                     showSubscriptions = false
@@ -130,12 +172,23 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
             onBack = { showTransactions = false },
             onTransactionClick = { detailItem = it }
         )
+    } else if (accountDetailId != null) {
+        AccountDetailScreen(
+            accountId = accountDetailId!!,
+            onBack = { accountDetailId = null },
+            onTransactionClick = { detailItem = it }
+        )
     } else {
     Box(
         Modifier
             .fillMaxSize()
             .background(Bg)
     ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .hazeSource(hazeState)
+        ) {
         when (tab) {
             AppTab.Overview -> OverviewScreen(
                 uiState = uiState,
@@ -152,6 +205,9 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 onOpenSubscriptions = {
                     showSettings = false
                     showData = false
+                    showBookkeeping = false
+                    showBudget = false
+                    showCategories = false
                     showSubscriptions = true
                 }
             )
@@ -173,6 +229,10 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                     showSubscriptions = false
                     showData = false
                     showAccounts = false
+                    showBookkeeping = false
+                    showBudget = false
+                    showCategories = false
+                    showTransfer = false
                     showSettings = true
                 },
                 onManageAccounts = {
@@ -180,7 +240,8 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                     showSubscriptions = false
                     showData = false
                     showAccounts = true
-                }
+                },
+                onAccountClick = { accountDetailId = it }
             )
         }
 
@@ -200,8 +261,10 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 )
                 .zIndex(1f)
         )
+        }
 
         BottomDock(
+            hazeState = hazeState,
             selected = tab,
             onSelect = { tab = it },
             onSearch = { showTransactions = true },
@@ -268,6 +331,7 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
 
 @Composable
 private fun BottomDock(
+    hazeState: HazeState,
     selected: AppTab,
     onSelect: (AppTab) -> Unit,
     onSearch: () -> Unit,
@@ -285,6 +349,10 @@ private fun BottomDock(
             modifier = Modifier
                 .weight(1f)
                 .height(64.dp)
+                .hazeEffect(hazeState) {
+                    backgroundColor = Color(0x99141416)
+                    blurRadius = 20.dp
+                }
                 .glassSurface(RoundedCornerShape(24.dp))
                 .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceAround,
@@ -303,6 +371,10 @@ private fun BottomDock(
         Box(
             modifier = Modifier
                 .size(62.dp)
+                .hazeEffect(hazeState) {
+                    backgroundColor = Color(0x99141416)
+                    blurRadius = 20.dp
+                }
                 .glassSurface(CircleShape)
                 .clickable(onClick = onSearch),
             contentAlignment = Alignment.Center
@@ -418,7 +490,7 @@ private fun PlaceholderScreen(title: String, onBack: () -> Unit) {
 
 private fun Modifier.glassSurface(shape: Shape): Modifier = this
     .clip(shape)
-    .background(Color(0xF2141416))
+    .background(Color(0x99141416))
     .background(
         Brush.verticalGradient(
             listOf(

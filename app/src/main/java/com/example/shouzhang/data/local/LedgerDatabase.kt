@@ -13,9 +13,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CategoryEntity::class,
         TransactionEntity::class,
         SubscriptionEntity::class,
-        BudgetEntity::class
+        BudgetEntity::class,
+        TransferEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class LedgerDatabase : RoomDatabase() {
@@ -24,6 +25,7 @@ abstract class LedgerDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun subscriptionDao(): SubscriptionDao
     abstract fun budgetDao(): BudgetDao
+    abstract fun transferDao(): TransferDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -32,6 +34,25 @@ abstract class LedgerDatabase : RoomDatabase() {
                     "ALTER TABLE transactions ADD COLUMN affectsBalance INTEGER NOT NULL DEFAULT 1"
                 )
                 db.execSQL("UPDATE transactions SET affectsBalance = 0 WHERE id <= 7")
+            }
+        }
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `transfers` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`fromAccountId` INTEGER NOT NULL, " +
+                        "`toAccountId` INTEGER NOT NULL, " +
+                        "`amountMinor` INTEGER NOT NULL, " +
+                        "`currency` TEXT NOT NULL, " +
+                        "`note` TEXT NOT NULL, " +
+                        "`occurredAt` INTEGER NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_transfers_occurredAt` ON `transfers` (`occurredAt`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_transfers_fromAccountId` ON `transfers` (`fromAccountId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_transfers_toAccountId` ON `transfers` (`toAccountId`)")
             }
         }
 
@@ -45,7 +66,7 @@ abstract class LedgerDatabase : RoomDatabase() {
                     LedgerDatabase::class.java,
                     "ledger.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }

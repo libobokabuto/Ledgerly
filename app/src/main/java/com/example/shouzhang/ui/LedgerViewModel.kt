@@ -114,6 +114,7 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
     init {
         viewModelScope.launch(Dispatchers.IO) {
             repository.seedIfNeeded()
+            repository.ensureDefaultIncomeCategories()
         }
     }
 

@@ -31,6 +31,12 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    fun update(item: SubscriptionEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.updateSubscription(item)
+        }
+    }
+
     fun delete(item: SubscriptionEntity) {
         viewModelScope.launch(Dispatchers.IO) {
             repository.deleteSubscription(item)

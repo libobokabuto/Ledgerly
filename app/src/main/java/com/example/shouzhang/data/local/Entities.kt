@@ -82,3 +82,17 @@ data class TransactionWithDetails(
     val categoryColor: String?,
     val accountName: String?
 )
+@Entity(
+    tableName = "transfers",
+    indices = [Index("occurredAt"), Index("fromAccountId"), Index("toAccountId")]
+)
+data class TransferEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val fromAccountId: Long,
+    val toAccountId: Long,
+    val amountMinor: Long,
+    val currency: String = "CNY",
+    val note: String = "",
+    val occurredAt: Long,
+    val createdAt: Long = System.currentTimeMillis()
+)

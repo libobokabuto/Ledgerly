@@ -12,6 +12,14 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 3. 构建：`./gradlew :app:assembleDebug`
 4. 安装：`adb install -r app/build/outputs/apk/debug/app-debug.apk`
 
+## 下载 / 分享 APK
+
+- 文件：[shouzhang-1.0.0.apk](dist/shouzhang-1.0.0.apk)
+- 直接把 APK 发微信 / QQ / 数据线传到手机，允许“安装未知应用”即可
+- 同签名的覆盖安装会保留数据；卸载会清空数据，先导出备份
+- 从 debug 包换到 release 包签名不同，需要先卸载一次
+- 签名密钥在本地 `keystore/shouzhang-release.jks`（不提交），丢失后无法覆盖更新
+
 ## 当前进度
 
 - [x] 新建 Compose 工程，真机跑通
@@ -31,11 +39,19 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - [x] 报告：月 / 年切换、分类环图、6 / 12 个月趋势、商户排行
 - [x] 钱包：净资产、资产 / 欠款分组、余额随记账联动
 - [x] 设置页：通知权限、周期账单、汇率、数据、外观、体验、关于
-- [x] 周期账单：新增、删除、日期选择、WorkManager 每日 09:00 提醒
-- [ ] 周期账单编辑（目前新增 / 删除）
+- [x] 每月预算设置，概览 / 报告实时更新
+- [x] 分类管理：支出 / 收入分类增删改，内置奖金 / 退款 / 理财 / 其他收入
+- [x] 周期账单：新增、编辑、删除、日期选择
+- [x] 周期账单到期自动记一笔支出并顺延下次扣款
+- [x] 转账：账户之间移动余额，不计收支
+- [x] 账户详情：点账户看余额和流水 / 转账
 - [x] 真实 App 图标：已安装的支付宝、微信、麦当劳、Telegram 等直接读取
+- [x] Haze 真实背景模糊（底部导览）
+- [x] 隐藏金额（全部显示为 ••••）和 OLED 纯黑背景
+- [x] 桌面“记一笔”小组件，点一下直接打开记一笔
+- [x] 正式签名 Release APK
 - [ ] 自动记账 / 账单导入
-- [ ] 背景模糊（Haze）
+- [ ] 浅色主题
 
 ![概览](screenshots/phone-final2-overview.png)
 
@@ -55,7 +71,21 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 ![账户管理](screenshots/phone-account-management.png)
 
+![记账设置](screenshots/phone-bookkeeping.png)
+
+![预算](screenshots/phone-budget.png)
+
+![分类管理](screenshots/phone-categories.png)
+
+![转账](screenshots/phone-transfer.png)
+
+![账户详情](screenshots/phone-account-detail.png)
+
 ![设置](screenshots/phone-settings.png)
+
+![隐藏金额](screenshots/phone-hidden-amounts.png)
+
+![快捷记账](screenshots/phone-widget-quick.png)
 
 ![数据 / 重新开始](screenshots/phone-data.png)
 
@@ -69,17 +99,17 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 ## 数据层
 
-- Room + KSP，数据库 `ledger.db`，版本 2（`affectsBalance` 迁移）
+- Room + KSP，数据库 `ledger.db`，版本 3（`affectsBalance` + `transfers` 迁移）
 - 金额用 `Long` 存分；`currency / fxRate / amountBaseMinor` 字段已留，界面先只做人民币
-- 首次启动 seed：6 个账户、7 个分类、7 笔流水、2 个订阅、当月预算
+- 首次启动 seed：6 个账户、7 个基础分类、7 笔流水、2 个订阅、当月预算；启动时补齐收入分类
 - 新增支出会同步扣减账户余额，收入会增加余额；删除或编辑会按差额回退
 - 账户余额可直接编辑（不生成流水），信用卡欠款填负数；账户可归档
 - `transactions.affectsBalance` 区分种子历史记录和新增记录：删种子不改余额，删新增会退款
-- WorkManager 每日 09:00 检查今天/明天到期的订阅，通知权限在设置页申请
+- WorkManager 每日 09:00 检查订阅：今天到期的自动记支出并顺延，明天到期的只提醒
+- 转账单独存 `transfers` 表，只移动余额，不计入收支和报告
 - 清空账本会删除流水/订阅/预算，保留分类，换成现金/支付宝/微信/银行卡 4 个零余额账户
 - 全部流水页支持按商户、分类、账户搜索
-- JSON 备份包含账户、分类、流水、订阅、预算；导入前显示数量，确认后覆盖
-- 收入分类目前只有“工资”，后续补奖金 / 退款 / 其他收入
+- JSON 备份包含账户、分类、流水、订阅、预算、转账；导入前显示数量，确认后覆盖
 - 账户和流水图标通过 PackageManager 读取已安装 App；未安装时回退分类图标
 - `app/schemas/` 已导出，后续加字段时按 Room 迁移写
 - AGP 9 + KSP 需要在 `gradle.properties` 打开 `android.disallowKotlinSourceSets=false`

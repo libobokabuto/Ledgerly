@@ -76,6 +76,7 @@ import com.example.shouzhang.ui.theme.Surface
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,6 +87,7 @@ fun SubscriptionScreen(
 ) {
     val subscriptions by viewModel.subscriptions.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<SubscriptionEntity?>(null) }
     var deleteTarget by remember { mutableStateOf<SubscriptionEntity?>(null) }
 
     BackHandler(onBack = onBack)
@@ -144,7 +146,14 @@ fun SubscriptionScreen(
                     .border(1.dp, Line, RoundedCornerShape(18.dp))
             ) {
                 subscriptions.forEachIndexed { index, item ->
-                    SubscriptionRow(item, onDelete = { deleteTarget = item })
+                    SubscriptionRow(
+                        item = item,
+                        onClick = {
+                            editing = item
+                            showAdd = true
+                        },
+                        onDelete = { deleteTarget = item }
+                    )
                     if (index < subscriptions.lastIndex) {
                         HorizontalDivider(color = LineSoft, thickness = 1.dp)
                     }
@@ -164,11 +173,29 @@ fun SubscriptionScreen(
 
     if (showAdd) {
         AddSubscriptionSheet(
-            onDismiss = { showAdd = false },
-            onSave = { name, amountMinor, cycle, dueEpochDay ->
-                viewModel.add(name, amountMinor, cycle, dueEpochDay)
+            editing = editing,
+            onDismiss = {
                 showAdd = false
-                onToast("已添加周期账单")
+                editing = null
+            },
+            onSave = { name, amountMinor, cycle, dueEpochDay ->
+                val current = editing
+                if (current == null) {
+                    viewModel.add(name, amountMinor, cycle, dueEpochDay)
+                    onToast("已添加周期账单")
+                } else {
+                    viewModel.update(
+                        current.copy(
+                            name = name,
+                            amountMinor = amountMinor,
+                            cycle = cycle,
+                            nextDueEpochDay = dueEpochDay
+                        )
+                    )
+                    onToast("已保存周期账单")
+                }
+                showAdd = false
+                editing = null
             }
         )
     }
@@ -200,7 +227,11 @@ fun SubscriptionScreen(
 }
 
 @Composable
-private fun SubscriptionRow(item: SubscriptionEntity, onDelete: () -> Unit) {
+private fun SubscriptionRow(
+    item: SubscriptionEntity,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
     val icon = when {
         item.name.contains("Claude", ignoreCase = true) -> Icons.Outlined.AutoAwesome
         item.name.contains("Telegram", ignoreCase = true) -> Icons.Outlined.Send
@@ -209,6 +240,7 @@ private fun SubscriptionRow(item: SubscriptionEntity, onDelete: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(onClick = onClick)
             .padding(start = 14.dp, end = 6.dp, top = 11.dp, bottom = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -255,14 +287,24 @@ private fun SubscriptionRow(item: SubscriptionEntity, onDelete: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddSubscriptionSheet(
+    editing: SubscriptionEntity? = null,
     onDismiss: () -> Unit,
     onSave: (name: String, amountMinor: Long, cycle: String, dueEpochDay: Long) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var name by remember { mutableStateOf("") }
-    var amount by remember { mutableStateOf("") }
-    var cycle by remember { mutableStateOf("MONTHLY") }
-    var dueDate by remember { mutableStateOf(LocalDate.now().plusDays(1)) }
+    var name by remember(editing) { mutableStateOf(editing?.name ?: "") }
+    var amount by remember(editing) {
+        mutableStateOf(
+            editing?.let { String.format(Locale.CHINA, "%.2f", it.amountMinor / 100.0) } ?: ""
+        )
+    }
+    var cycle by remember(editing) { mutableStateOf(editing?.cycle ?: "MONTHLY") }
+    var dueDate by remember(editing) {
+        mutableStateOf(
+            editing?.let { LocalDate.ofEpochDay(it.nextDueEpochDay) }
+                ?: LocalDate.now().plusDays(1)
+        )
+    }
     var showDatePicker by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
@@ -288,7 +330,12 @@ private fun AddSubscriptionSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 20.dp)
         ) {
-            Text("新增周期账单", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text(
+                if (editing == null) "新增周期账单" else "编辑周期账单",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Ink
+            )
             Spacer(Modifier.height(14.dp))
 
             Text("名称", fontSize = 10.5.sp, color = Muted)

@@ -11,17 +11,21 @@ import java.util.Locale
 import kotlin.math.abs
 
 fun formatWhole(minor: Long): String =
-    NumberFormat.getIntegerInstance(Locale.CHINA).format(abs(minor) / 100)
+    if (Privacy.hidden) "••••"
+    else NumberFormat.getIntegerInstance(Locale.CHINA).format(abs(minor) / 100)
 
-fun formatCents(minor: Long): String = "%02d".format(abs(minor) % 100)
+fun formatCents(minor: Long): String =
+    if (Privacy.hidden) "••" else "%02d".format(abs(minor) % 100)
 
-fun formatMoney(minor: Long): String = "¥${formatWhole(minor)}.${formatCents(minor)}"
+fun formatMoney(minor: Long): String =
+    if (Privacy.hidden) "¥••••" else "¥${formatWhole(minor)}.${formatCents(minor)}"
 
 fun formatSignedMoney(minor: Long, expense: Boolean): String =
     (if (expense) "-" else "+") + formatMoney(minor)
 
 fun formatBalance(minor: Long): String =
-    (if (minor < 0) "-" else "") + formatMoney(minor)
+    if (Privacy.hidden) "¥••••"
+    else (if (minor < 0) "-" else "") + formatMoney(minor)
 
 fun parseMoneyToMinor(input: String): Long? {
     val trimmed = input.trim()

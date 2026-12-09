@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.room.withTransaction
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -18,10 +19,12 @@ import com.example.shouzhang.MainActivity
 import com.example.shouzhang.R
 import com.example.shouzhang.data.local.LedgerDatabase
 import com.example.shouzhang.data.local.SubscriptionEntity
+import com.example.shouzhang.data.local.TransactionEntity
 import com.example.shouzhang.ui.formatMoney
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
 class ReminderWorker(
@@ -32,10 +35,12 @@ class ReminderWorker(
     @SuppressLint("MissingPermission")
     override suspend fun doWork(): Result {
         val context = applicationContext
+        val db = LedgerDatabase.get(context)
         val subscriptions = runCatching {
-            LedgerDatabase.get(context).subscriptionDao().getAllActive()
+            db.subscriptionDao().getAllActive()
         }.getOrElse { return Result.success() }
 
+        val zone = ZoneId.systemDefault()
         val today = LocalDate.now()
         val tomorrow = today.plusDays(1)
         val todayDue = subscriptions.filter {
@@ -46,15 +51,57 @@ class ReminderWorker(
         }
         val due = todayDue + tomorrowDue
         if (due.isEmpty()) return Result.success()
+
+        val autoPosted = mutableListOf<SubscriptionEntity>()
+        if (todayDue.isNotEmpty()) {
+            val dayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
+            val dayEnd = tomorrow.atStartOfDay(zone).toInstant().toEpochMilli()
+            todayDue.forEach { subscription ->
+                val existing = db.transactionDao().countMatching(
+                    subscription.name,
+                    subscription.amountMinor,
+                    dayStart,
+                    dayEnd
+                )
+                db.withTransaction {
+                    if (existing == 0) {
+                        db.transactionDao().insert(
+                            TransactionEntity(
+                                type = "EXPENSE",
+                                amountMinor = subscription.amountMinor,
+                                accountId = subscription.accountId,
+                                categoryId = subscription.categoryId,
+                                note = subscription.name,
+                                occurredAt = System.currentTimeMillis()
+                            )
+                        )
+                        db.accountDao().adjustBalance(
+                            subscription.accountId,
+                            -subscription.amountMinor
+                        )
+                        autoPosted += subscription
+                    }
+                    db.subscriptionDao().update(
+                        subscription.copy(
+                            nextDueEpochDay = nextDue(
+                                LocalDate.ofEpochDay(subscription.nextDueEpochDay),
+                                subscription.cycle
+                            ).toEpochDay()
+                        )
+                    )
+                }
+            }
+        }
+
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
             return Result.success()
         }
 
         ensureChannel(context)
-        val title = if (todayDue.isNotEmpty()) {
-            "今天有 ${todayDue.size} 笔账单"
-        } else {
-            "明天有 ${tomorrowDue.size} 笔账单"
+        val title = when {
+            autoPosted.isNotEmpty() -> "已自动记 ${autoPosted.size} 笔周期账单"
+            todayDue.isNotEmpty() -> "今天有 ${todayDue.size} 笔账单"
+            else -> "明天有 ${tomorrowDue.size} 笔账单"
         }
         val body = due.joinToString("、") {
             "${it.name} ${formatMoney(it.amountMinor)}"
@@ -84,6 +131,12 @@ class ReminderWorker(
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
         }
         return Result.success()
+    }
+
+    private fun nextDue(date: LocalDate, cycle: String): LocalDate = when (cycle) {
+        "YEARLY" -> date.plusYears(1)
+        "WEEKLY" -> date.plusWeeks(1)
+        else -> date.plusMonths(1)
     }
 
     private fun ensureChannel(context: Context) {

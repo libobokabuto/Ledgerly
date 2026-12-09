@@ -7,6 +7,7 @@ import com.example.shouzhang.data.local.CategoryEntity
 import com.example.shouzhang.data.local.LedgerDatabase
 import com.example.shouzhang.data.local.SubscriptionEntity
 import com.example.shouzhang.data.local.TransactionEntity
+import com.example.shouzhang.data.local.TransferEntity
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -18,11 +19,13 @@ class LedgerRepository(private val db: LedgerDatabase) {
     private val transactionDao = db.transactionDao()
     private val subscriptionDao = db.subscriptionDao()
     private val budgetDao = db.budgetDao()
+    private val transferDao = db.transferDao()
 
     val accounts = accountDao.observeAll()
     val categories = categoryDao.observeAll()
     val subscriptions = subscriptionDao.observeActive()
     val allSubscriptions = subscriptionDao.observeAll()
+    val allTransfers = transferDao.observeAll()
 
     fun observeMonth(start: Long, end: Long) = transactionDao.observeBetween(start, end)
     fun observeDetailsBetween(start: Long, end: Long) =
@@ -30,6 +33,15 @@ class LedgerRepository(private val db: LedgerDatabase) {
     fun observeAllDetails() = transactionDao.observeAllDetails()
     fun observeRecent(limit: Int) = transactionDao.observeRecent(limit)
     fun observeBudget(month: String) = budgetDao.observeForMonth(month)
+
+    suspend fun setBudget(month: String, amountMinor: Long) {
+        budgetDao.insert(
+            BudgetEntity(
+                month = month,
+                amountMinor = amountMinor
+            )
+        )
+    }
 
     suspend fun addTransaction(
         type: String,
@@ -246,6 +258,10 @@ class LedgerRepository(private val db: LedgerDatabase) {
         )
     }
 
+    suspend fun updateSubscription(item: SubscriptionEntity) {
+        subscriptionDao.update(item)
+    }
+
     suspend fun deleteSubscription(item: SubscriptionEntity) {
         subscriptionDao.delete(item)
     }
@@ -253,6 +269,7 @@ class LedgerRepository(private val db: LedgerDatabase) {
     suspend fun resetToPersonalLedger() {
         db.withTransaction {
             transactionDao.deleteAll()
+            transferDao.deleteAll()
             subscriptionDao.deleteAll()
             budgetDao.deleteAll()
             accountDao.deleteAll()
@@ -293,7 +310,8 @@ class LedgerRepository(private val db: LedgerDatabase) {
             categories = categoryDao.getAll(),
             transactions = transactionDao.getAll(),
             subscriptions = subscriptionDao.getAll(),
-            budgets = budgetDao.getAll()
+            budgets = budgetDao.getAll(),
+            transfers = transferDao.getAll()
         )
         return BackupCodec.encode(data)
     }
@@ -304,6 +322,7 @@ class LedgerRepository(private val db: LedgerDatabase) {
         val data = BackupCodec.decode(text)
         db.withTransaction {
             transactionDao.deleteAll()
+            transferDao.deleteAll()
             subscriptionDao.deleteAll()
             budgetDao.deleteAll()
             accountDao.deleteAll()
@@ -314,8 +333,38 @@ class LedgerRepository(private val db: LedgerDatabase) {
             transactionDao.insertAll(data.transactions)
             subscriptionDao.insertAll(data.subscriptions)
             budgetDao.insertAll(data.budgets)
+            transferDao.insertAll(data.transfers)
         }
         return data
+    }
+
+    suspend fun addTransfer(
+        fromAccountId: Long,
+        toAccountId: Long,
+        amountMinor: Long,
+        note: String
+    ) {
+        db.withTransaction {
+            transferDao.insert(
+                TransferEntity(
+                    fromAccountId = fromAccountId,
+                    toAccountId = toAccountId,
+                    amountMinor = amountMinor,
+                    note = note.trim(),
+                    occurredAt = System.currentTimeMillis()
+                )
+            )
+            accountDao.adjustBalance(fromAccountId, -amountMinor)
+            accountDao.adjustBalance(toAccountId, amountMinor)
+        }
+    }
+
+    suspend fun deleteTransfer(item: TransferEntity) {
+        db.withTransaction {
+            accountDao.adjustBalance(item.fromAccountId, item.amountMinor)
+            accountDao.adjustBalance(item.toAccountId, -item.amountMinor)
+            transferDao.delete(item)
+        }
     }
 
     suspend fun addAccount(
@@ -343,4 +392,61 @@ class LedgerRepository(private val db: LedgerDatabase) {
     }
 
     suspend fun accountTransactionCount(id: Long): Int = accountDao.transactionCount(id)
+
+    suspend fun ensureDefaultIncomeCategories() {
+        val categories = categoryDao.getAll()
+        val income = categories.filter { it.type == "INCOME" }
+        val existingNames = income.map { it.name }.toSet()
+        val defaults = listOf(
+            Triple("奖金", "#8CB4FF", 8),
+            Triple("退款", "#7FA0E6", 9),
+            Triple("理财", "#D99A5B", 10),
+            Triple("其他收入", "#A5A7AE", 11)
+        ).filter { it.first !in existingNames }
+        if (income.isNotEmpty() && income.size > 1) return
+        if (income.isEmpty()) {
+            categoryDao.insert(
+                CategoryEntity(
+                    name = "工资",
+                    iconKey = "income",
+                    colorHex = "#8CB4FF",
+                    type = "INCOME",
+                    sortOrder = 7
+                )
+            )
+        }
+        defaults.forEach { (name, color, order) ->
+            categoryDao.insert(
+                CategoryEntity(
+                    name = name,
+                    iconKey = "income",
+                    colorHex = color,
+                    type = "INCOME",
+                    sortOrder = order
+                )
+            )
+        }
+    }
+
+    suspend fun addCategory(name: String, type: String, colorHex: String) {
+        categoryDao.insert(
+            CategoryEntity(
+                name = name.trim(),
+                iconKey = if (type == "INCOME") "income" else "other",
+                colorHex = colorHex,
+                type = type
+            )
+        )
+    }
+
+    suspend fun updateCategory(item: CategoryEntity) {
+        categoryDao.update(item)
+    }
+
+    suspend fun deleteCategory(item: CategoryEntity): Boolean {
+        val used = transactionDao.countByCategory(item.id)
+        if (used > 0) return false
+        categoryDao.delete(item)
+        return true
+    }
 }
