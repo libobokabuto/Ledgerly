@@ -48,18 +48,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shouzhang.data.local.AccountEntity
 import com.example.shouzhang.data.local.CategoryEntity
+import com.example.shouzhang.data.local.TransactionWithDetails
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
 import java.time.LocalDate
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordSheet(
     categories: List<CategoryEntity>,
     accounts: List<AccountEntity>,
+    editing: TransactionWithDetails? = null,
     onDismiss: () -> Unit,
     onSave: (amountMinor: Long, categoryId: Long, accountId: Long, note: String) -> Unit
 ) {
@@ -68,11 +71,16 @@ fun RecordSheet(
     val expenseCategories = remember(categories) {
         categories.filter { it.type == "EXPENSE" }
     }
+    val editingTx = editing?.transaction
 
-    var amount by remember { mutableStateOf("") }
-    var categoryId by remember { mutableStateOf<Long?>(null) }
-    var accountId by remember { mutableStateOf<Long?>(null) }
-    var note by remember { mutableStateOf("") }
+    var amount by remember(editing) {
+        mutableStateOf(
+            editingTx?.let { String.format(Locale.CHINA, "%.2f", it.amountMinor / 100.0) } ?: ""
+        )
+    }
+    var categoryId by remember(editing) { mutableStateOf(editingTx?.categoryId) }
+    var accountId by remember(editing) { mutableStateOf(editingTx?.accountId) }
+    var note by remember(editing) { mutableStateOf(editingTx?.note ?: "") }
 
     LaunchedEffect(expenseCategories) {
         if (categoryId == null) {
@@ -117,7 +125,7 @@ fun RecordSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "记一笔",
+                    if (editing != null) "编辑" else "记一笔",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = Ink
@@ -285,7 +293,11 @@ fun RecordSheet(
                     contentColor = Color(0xFF0B0B0D)
                 )
             ) {
-                Text("保存", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (editing != null) "保存修改" else "保存",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }

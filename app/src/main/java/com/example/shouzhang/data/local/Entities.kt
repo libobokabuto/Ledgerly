@@ -42,7 +42,8 @@ data class TransactionEntity(
     val categoryId: Long,
     val note: String = "",
     val occurredAt: Long,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val affectsBalance: Boolean = true
 )
 
 @Entity(

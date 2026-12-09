@@ -53,6 +53,45 @@ class LedgerRepository(private val db: LedgerDatabase) {
         }
     }
 
+    suspend fun deleteTransaction(id: Long) {
+        db.withTransaction {
+            val tx = transactionDao.getById(id) ?: return@withTransaction
+            if (tx.affectsBalance) {
+                val delta = if (tx.type == "EXPENSE") tx.amountBaseMinor else -tx.amountBaseMinor
+                accountDao.adjustBalance(tx.accountId, delta)
+            }
+            transactionDao.delete(tx)
+        }
+    }
+
+    suspend fun updateExpense(
+        id: Long,
+        amountMinor: Long,
+        categoryId: Long,
+        accountId: Long,
+        note: String
+    ) {
+        db.withTransaction {
+            val old = transactionDao.getById(id) ?: return@withTransaction
+            if (old.type != "EXPENSE") return@withTransaction
+
+            if (old.affectsBalance) {
+                accountDao.adjustBalance(old.accountId, old.amountBaseMinor)
+                accountDao.adjustBalance(accountId, -amountMinor)
+            }
+
+            transactionDao.update(
+                old.copy(
+                    amountMinor = amountMinor,
+                    amountBaseMinor = amountMinor,
+                    categoryId = categoryId,
+                    accountId = accountId,
+                    note = note.trim()
+                )
+            )
+        }
+    }
+
     suspend fun seedIfNeeded() {
         if (accountDao.count() > 0) return
         db.withTransaction {
@@ -144,7 +183,7 @@ class LedgerRepository(private val db: LedgerDatabase) {
                         note = "便利店早餐",
                         occurredAt = at(today, 7, 45)
                     )
-                )
+                ).map { it.copy(affectsBalance = false) }
             )
 
             subscriptionDao.insertAll(

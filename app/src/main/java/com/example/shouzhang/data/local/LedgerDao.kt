@@ -1,9 +1,11 @@
 package com.example.shouzhang.data.local
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -46,6 +48,15 @@ interface TransactionDao {
 
     @Query("SELECT COUNT(*) FROM transactions")
     suspend fun count(): Int
+
+    @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): TransactionEntity?
+
+    @Update
+    suspend fun update(item: TransactionEntity)
+
+    @Delete
+    suspend fun delete(item: TransactionEntity)
 
     @Query(
         "SELECT * FROM transactions " +

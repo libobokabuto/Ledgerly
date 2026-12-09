@@ -20,12 +20,12 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - [x] 深色主题 + 玻璃导览 + 独立搜索圆
 - [x] Room 数据层：账户 / 分类 / 流水 / 订阅 / 预算
 - [x] 记一笔真正入库，月合计和最近记账实时更新
+- [x] 流水详情、编辑、删除；删除或改金额会回退账户余额
 - [x] 日历：按月聚合每天支出、选日看流水、订阅到期圆点
 - [x] 报告：月 / 年切换、分类环图、6 / 12 个月趋势、商户排行
 - [x] 钱包：净资产、资产 / 欠款分组、余额随记账联动
 - [ ] 背景模糊（Haze）
 - [ ] 订阅 / 周期账单的完整管理（目前只展示种子数据）
-- [ ] 流水详情 / 删除 / 编辑
 
 ![概览](screenshots/phone-final2-overview.png)
 
@@ -37,12 +37,15 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 ![记一笔](screenshots/phone-sheet2.png)
 
+![流水详情](screenshots/phone-transaction-detail.png)
+
 ## 数据层
 
 - Room + KSP，数据库 `ledger.db`，版本 1
 - 金额用 `Long` 存分；`currency / fxRate / amountBaseMinor` 字段已留，界面先只做人民币
 - 首次启动 seed：6 个账户、7 个分类、7 笔流水、2 个订阅、当月预算
-- 新增支出会同步扣减对应账户余额；净资产和账户列表实时更新
+- 新增支出会同步扣减对应账户余额；删除或编辑会按差额回退
+- `transactions.affectsBalance` 区分种子历史记录和新增记录：删种子不改余额，删新增会退款
 - `app/schemas/` 已导出，后续加字段时按 Room 迁移写
 - AGP 9 + KSP 需要在 `gradle.properties` 打开 `android.disallowKotlinSourceSets=false`
 

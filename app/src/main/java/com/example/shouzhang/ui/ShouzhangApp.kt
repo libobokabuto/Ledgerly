@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.shouzhang.data.local.TransactionWithDetails
 import com.example.shouzhang.ui.theme.Bg
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.BlueBright
@@ -65,7 +66,13 @@ enum class AppTab(val label: String, val icon: ImageVector) {
 fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     var tab by remember { mutableStateOf(AppTab.Overview) }
     var showRecord by remember { mutableStateOf(false) }
+    var editingItem by remember { mutableStateOf<TransactionWithDetails?>(null) }
+    var detailItem by remember { mutableStateOf<TransactionWithDetails?>(null) }
     val context = LocalContext.current
+    val openNewRecord: () -> Unit = {
+        editingItem = null
+        showRecord = true
+    }
 
     val uiState by ledgerViewModel.uiState.collectAsStateWithLifecycle()
     val categories by ledgerViewModel.categories.collectAsStateWithLifecycle()
@@ -79,13 +86,15 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
         when (tab) {
             AppTab.Overview -> OverviewScreen(
                 uiState = uiState,
-                onAdd = { showRecord = true },
-                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                onAdd = openNewRecord,
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() },
+                onTransactionClick = { detailItem = it }
             )
 
             AppTab.Calendar -> CalendarScreen(
-                onAdd = { showRecord = true },
-                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                onAdd = openNewRecord,
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() },
+                onTransactionClick = { detailItem = it }
             )
 
             AppTab.Report -> ReportScreen(
@@ -93,7 +102,7 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
             )
 
             AppTab.Wallet -> WalletScreen(
-                onAdd = { showRecord = true },
+                onAdd = openNewRecord,
                 onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
             )
         }
@@ -131,14 +140,48 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
         RecordSheet(
             categories = categories,
             accounts = accounts,
-            onDismiss = { showRecord = false },
+            editing = editingItem,
+            onDismiss = {
+                showRecord = false
+                editingItem = null
+            },
             onSave = { amountMinor, categoryId, accountId, note ->
-                ledgerViewModel.addExpense(amountMinor, categoryId, accountId, note)
-                Toast.makeText(
-                    context,
-                    "已记一笔 ${formatMoney(amountMinor)}",
-                    Toast.LENGTH_SHORT
-                ).show()
+                val editing = editingItem
+                if (editing != null) {
+                    ledgerViewModel.updateExpense(
+                        editing.transaction.id,
+                        amountMinor,
+                        categoryId,
+                        accountId,
+                        note
+                    )
+                    Toast.makeText(context, "已保存修改", Toast.LENGTH_SHORT).show()
+                } else {
+                    ledgerViewModel.addExpense(amountMinor, categoryId, accountId, note)
+                    Toast.makeText(
+                        context,
+                        "已记一笔 ${formatMoney(amountMinor)}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                editingItem = null
+            }
+        )
+    }
+
+    detailItem?.let { item ->
+        TransactionDetailSheet(
+            item = item,
+            onDismiss = { detailItem = null },
+            onEdit = {
+                detailItem = null
+                editingItem = item
+                showRecord = true
+            },
+            onDelete = {
+                ledgerViewModel.deleteTransaction(item.transaction.id)
+                detailItem = null
+                Toast.makeText(context, "已删除", Toast.LENGTH_SHORT).show()
             }
         )
     }

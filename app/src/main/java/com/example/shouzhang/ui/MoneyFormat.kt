@@ -75,3 +75,10 @@ fun budgetPercent(expenseMinor: Long, budgetMinor: Long): Int {
     if (budgetMinor <= 0) return 0
     return ((expenseMinor * 100.0) / budgetMinor).toInt().coerceIn(0, 999)
 }
+fun dateTimeLabel(epochMillis: Long): String {
+    val date = Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault())
+    val localDate = date.toLocalDate()
+    return "${localDate.monthValue}月${localDate.dayOfMonth}日 " +
+        "${weekdayLabel(localDate)} " +
+        date.format(DateTimeFormatter.ofPattern("HH:mm", Locale.CHINA))
+}

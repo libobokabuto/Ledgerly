@@ -55,6 +55,7 @@ import java.util.Locale
 fun CalendarScreen(
     onAdd: () -> Unit,
     onToast: (String) -> Unit,
+    onTransactionClick: (TransactionWithDetails) -> Unit,
     viewModel: CalendarViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -169,7 +170,7 @@ fun CalendarScreen(
                     .border(1.dp, Line, RoundedCornerShape(18.dp))
             ) {
                 state.dayTransactions.forEachIndexed { index, item ->
-                    DayTransactionRow(item) { onToast("流水详情：下一步接入") }
+                    DayTransactionRow(item) { onTransactionClick(item) }
                     if (index < state.dayTransactions.lastIndex) {
                         HorizontalDivider(color = LineSoft, thickness = 1.dp)
                     }

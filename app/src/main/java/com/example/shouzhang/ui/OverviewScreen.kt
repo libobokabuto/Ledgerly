@@ -66,7 +66,8 @@ import java.time.LocalDate
 fun OverviewScreen(
     uiState: OverviewUiState,
     onAdd: () -> Unit,
-    onToast: (String) -> Unit
+    onToast: (String) -> Unit,
+    onTransactionClick: (TransactionWithDetails) -> Unit
 ) {
     val today = remember { LocalDate.now() }
 
@@ -130,7 +131,7 @@ fun OverviewScreen(
             onAction = { onToast("全部流水：下一步接入") }
         )
         Spacer(Modifier.height(8.dp))
-        RecentCard(uiState, onAdd, onToast)
+        RecentCard(uiState, onAdd, onToast, onTransactionClick)
     }
 }
 
@@ -515,7 +516,8 @@ private fun subscriptionVisual(name: String): Triple<ImageVector, Color, Color> 
 private fun RecentCard(
     uiState: OverviewUiState,
     onAdd: () -> Unit,
-    onToast: (String) -> Unit
+    onToast: (String) -> Unit,
+    onTransactionClick: (TransactionWithDetails) -> Unit
 ) {
     val shape = RoundedCornerShape(18.dp)
     if (uiState.recent.isEmpty()) {
@@ -544,7 +546,7 @@ private fun RecentCard(
             .border(1.dp, Line, shape)
     ) {
         uiState.recent.forEachIndexed { index, item ->
-            TransactionRow(item) { onToast("流水详情：下一步接入") }
+            TransactionRow(item) { onTransactionClick(item) }
             if (index < uiState.recent.lastIndex) {
                 HorizontalDivider(color = LineSoft, thickness = 1.dp)
             }

@@ -118,4 +118,22 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
             repository.addExpense(amountMinor, categoryId, accountId, note)
         }
     }
+
+    fun deleteTransaction(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.deleteTransaction(id)
+        }
+    }
+
+    fun updateExpense(
+        id: Long,
+        amountMinor: Long,
+        categoryId: Long,
+        accountId: Long,
+        note: String
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.updateExpense(id, amountMinor, categoryId, accountId, note)
+        }
+    }
 }
