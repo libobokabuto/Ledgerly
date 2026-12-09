@@ -82,6 +82,7 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     var showBudget by remember { mutableStateOf(false) }
     var showCategories by remember { mutableStateOf(false) }
     var showTransfer by remember { mutableStateOf(false) }
+    var showBillImport by remember { mutableStateOf(false) }
     var accountDetailId by remember { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
     val hazeState = remember { HazeState() }
@@ -135,9 +136,15 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 onSubscriptions = { showSubscriptions = true },
                 onTransfer = { showTransfer = true }
             )
+        } else if (showBillImport) {
+            BillImportScreen(
+                onBack = { showBillImport = false },
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+            )
         } else if (showData) {
             DataScreen(
                 onBack = { showData = false },
+                onOpenBillImport = { showBillImport = true },
                 onReset = {
                     ledgerViewModel.resetToPersonalLedger()
                     showData = false
@@ -233,6 +240,7 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                     showBudget = false
                     showCategories = false
                     showTransfer = false
+                    showBillImport = false
                     showSettings = true
                 },
                 onManageAccounts = {

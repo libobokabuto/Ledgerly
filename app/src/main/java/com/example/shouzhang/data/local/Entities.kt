@@ -29,7 +29,12 @@ data class CategoryEntity(
 
 @Entity(
     tableName = "transactions",
-    indices = [Index("occurredAt"), Index("accountId"), Index("categoryId")]
+    indices = [
+        Index("occurredAt"),
+        Index("accountId"),
+        Index("categoryId"),
+        Index(value = ["importHash"], unique = true)
+    ]
 )
 data class TransactionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -43,7 +48,9 @@ data class TransactionEntity(
     val note: String = "",
     val occurredAt: Long,
     val createdAt: Long = System.currentTimeMillis(),
-    val affectsBalance: Boolean = true
+    val affectsBalance: Boolean = true,
+    val importHash: String? = null,
+    val importSource: String? = null
 )
 
 @Entity(

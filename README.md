@@ -50,7 +50,8 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - [x] 隐藏金额（全部显示为 ••••）和 OLED 纯黑背景
 - [x] 桌面“记一笔”小组件，点一下直接打开记一笔
 - [x] 正式签名 Release APK
-- [ ] 自动记账 / 账单导入
+- [x] 支付宝 / 微信账单导入：CSV、ZIP、微信 ZIP 密码、预览、去重、自动分类
+- [ ] 通知实时自动记账
 - [ ] 浅色主题
 
 ![概览](screenshots/phone-final2-overview.png)
@@ -89,6 +90,10 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 ![数据 / 重新开始](screenshots/phone-data.png)
 
+![账单导入](screenshots/phone-import-preview.png)
+
+![微信账单导入](screenshots/phone-import-wechat-preview.png)
+
 ![空白账本](screenshots/phone-empty-ledger.png)
 
 ![App 图标](screenshots/app-icon.png)
@@ -99,7 +104,7 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 ## 数据层
 
-- Room + KSP，数据库 `ledger.db`，版本 3（`affectsBalance` + `transfers` 迁移）
+- Room + KSP，数据库 `ledger.db`，版本 4（`affectsBalance`、`transfers`、导入指纹迁移）
 - 金额用 `Long` 存分；`currency / fxRate / amountBaseMinor` 字段已留，界面先只做人民币
 - 首次启动 seed：6 个账户、7 个基础分类、7 笔流水、2 个订阅、当月预算；启动时补齐收入分类
 - 新增支出会同步扣减账户余额，收入会增加余额；删除或编辑会按差额回退
@@ -110,6 +115,11 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - 清空账本会删除流水/订阅/预算，保留分类，换成现金/支付宝/微信/银行卡 4 个零余额账户
 - 全部流水页支持按商户、分类、账户搜索
 - JSON 备份包含账户、分类、流水、订阅、预算、转账；导入前显示数量，确认后覆盖
+- 账单导入支持支付宝 / 微信 CSV、ZIP；微信 ZIP 可输入密码
+- 导入先预览：总条数、去重、跳过、收支合计、分类和账户
+- 导入用 SHA-256 指纹去重，重复文件再导入会自动跳过
+- 导入流水 `affectsBalance = false`：只补历史，不改账户当前余额
+- 自动分类按商户关键词：瑞幸→咖啡、美团→餐饮、滴滴→交通、京东→购物、房租→居住
 - 账户和流水图标通过 PackageManager 读取已安装 App；未安装时回退分类图标
 - `app/schemas/` 已导出，后续加字段时按 Room 迁移写
 - AGP 9 + KSP 需要在 `gradle.properties` 打开 `android.disallowKotlinSourceSets=false`

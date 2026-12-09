@@ -20,7 +20,7 @@ data class BackupData(
 
 object BackupCodec {
     private const val APP_ID = "shouzhang"
-    private const val FORMAT_VERSION = 2
+    private const val FORMAT_VERSION = 3
 
     fun encode(data: BackupData): String {
         val root = JSONObject()
@@ -102,6 +102,8 @@ object BackupCodec {
         put("occurredAt", t.occurredAt)
         put("createdAt", t.createdAt)
         put("affectsBalance", t.affectsBalance)
+        t.importHash?.let { put("importHash", it) }
+        t.importSource?.let { put("importSource", it) }
     }
 
     private fun subscriptionJson(s: SubscriptionEntity) = JSONObject().apply {
@@ -169,7 +171,9 @@ object BackupCodec {
         note = optString("note"),
         occurredAt = optLong("occurredAt"),
         createdAt = optLong("createdAt", optLong("occurredAt")),
-        affectsBalance = optBoolean("affectsBalance", true)
+        affectsBalance = optBoolean("affectsBalance", true),
+        importHash = optString("importHash", "").ifBlank { null },
+        importSource = optString("importSource", "").ifBlank { null }
     )
 
     private fun JSONObject.toSubscription() = SubscriptionEntity(

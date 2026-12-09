@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BudgetEntity::class,
         TransferEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class LedgerDatabase : RoomDatabase() {
@@ -56,6 +56,17 @@ abstract class LedgerDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN importHash TEXT")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN importSource TEXT")
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_transactions_importHash` " +
+                        "ON `transactions` (`importHash`)"
+                )
+            }
+        }
+
         @Volatile
         private var instance: LedgerDatabase? = null
 
@@ -66,7 +77,7 @@ abstract class LedgerDatabase : RoomDatabase() {
                     LedgerDatabase::class.java,
                     "ledger.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { instance = it }
             }

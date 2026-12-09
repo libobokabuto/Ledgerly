@@ -73,6 +73,12 @@ interface TransactionDao {
     @Insert
     suspend fun insertAll(items: List<TransactionEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAllIgnore(items: List<TransactionEntity>): List<Long>
+
+    @Query("SELECT importHash FROM transactions WHERE importHash IS NOT NULL")
+    suspend fun getAllImportHashes(): List<String>
+
     @Query("SELECT * FROM transactions ORDER BY id")
     suspend fun getAll(): List<TransactionEntity>
 

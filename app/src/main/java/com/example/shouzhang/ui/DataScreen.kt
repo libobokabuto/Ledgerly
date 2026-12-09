@@ -54,7 +54,8 @@ import java.time.LocalDate
 @Composable
 fun DataScreen(
     onBack: () -> Unit,
-    onReset: () -> Unit
+    onReset: () -> Unit,
+    onOpenBillImport: () -> Unit
 ) {
     var confirm by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<Pair<String, BackupData>?>(null) }
@@ -177,7 +178,26 @@ fun DataScreen(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color.White.copy(alpha = 0.07f))
+                .border(1.dp, Line, RoundedCornerShape(14.dp))
+                .clickable(onClick = onOpenBillImport),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                "导入支付宝 / 微信账单",
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Ink
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
         Box(
             Modifier
                 .fillMaxWidth()

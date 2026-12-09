@@ -43,6 +43,16 @@ class LedgerRepository(private val db: LedgerDatabase) {
         )
     }
 
+    suspend fun existingImportHashes(): Set<String> =
+        transactionDao.getAllImportHashes().toSet()
+
+    suspend fun importTransactions(items: List<TransactionEntity>): Int {
+        if (items.isEmpty()) return 0
+        return db.withTransaction {
+            transactionDao.insertAllIgnore(items).count { it != -1L }
+        }
+    }
+
     suspend fun addTransaction(
         type: String,
         amountMinor: Long,
