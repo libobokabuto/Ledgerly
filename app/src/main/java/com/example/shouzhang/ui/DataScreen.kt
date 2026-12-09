@@ -178,50 +178,22 @@ fun DataScreen(
         }
 
         Spacer(Modifier.height(16.dp))
-        Column(
+        Box(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(Surface)
-                .border(1.dp, Line, RoundedCornerShape(18.dp))
-                .padding(16.dp)
+                .height(50.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(Red.copy(alpha = 0.14f))
+                .clickable { confirm = true },
+            contentAlignment = Alignment.Center
         ) {
-            Text("清空当前账本", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-            Spacer(Modifier.height(6.dp))
             Text(
-                "示例账本自带 6 个账户、7 笔流水、2 个订阅和 1 份预算。清空会删除所有流水、订阅和预算，并换成 4 个空白账户：现金、支付宝、微信、银行卡。7 个分类会保留，不影响你记账。",
-                fontSize = 11.5.sp,
-                color = Muted,
-                lineHeight = 18.sp
+                "清空当前账本，重新开始",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Red
             )
-            Spacer(Modifier.height(16.dp))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(15.dp))
-                    .background(Red.copy(alpha = 0.14f))
-                    .clickable { confirm = true },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center
-            ) {
-                Text(
-                    "清空当前账本，重新开始",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Red
-                )
-            }
         }
-
-        Spacer(Modifier.height(14.dp))
-        Text(
-            "清空后无法恢复；如果想保留当前数据，先导出备份。",
-            fontSize = 10.5.sp,
-            color = Faint,
-            lineHeight = 16.sp,
-            modifier = Modifier.padding(horizontal = 2.dp)
-        )
     }
 
     pendingImport?.let { (text, data) ->
