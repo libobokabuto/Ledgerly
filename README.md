@@ -14,7 +14,7 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 ## 下载 / 分享 APK
 
-- 文件：[shouzhang-1.0.0.apk](dist/shouzhang-1.0.0.apk)
+- 文件：[shouzhang-0.10.apk](dist/shouzhang-0.10.apk)
 - 直接把 APK 发微信 / QQ / 数据线传到手机，允许“安装未知应用”即可
 - 同签名的覆盖安装会保留数据；卸载会清空数据，先导出备份
 - 从 debug 包换到 release 包签名不同，需要先卸载一次
@@ -110,7 +110,7 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 - Room + KSP，数据库 `ledger.db`，版本 5（`affectsBalance`、`transfers`、导入指纹、`merchant` 迁移）
 - 金额用 `Long` 存分；`currency / fxRate / amountBaseMinor` 字段已留，界面先只做人民币
-- 首次启动 seed：6 个账户、7 个基础分类、7 笔流水、2 个订阅、当月预算；启动时补齐收入分类
+- 首次启动不写示例数据：只有 4 个零余额账户（现金 / 支付宝 / 微信 / 银行卡）和默认分类，没有流水、订阅、预算
 - 新增支出会同步扣减账户余额，收入会增加余额；删除或编辑会按差额回退
 - 账户余额可直接编辑（不生成流水），信用卡欠款填负数；账户可归档
 - `transactions.affectsBalance` 区分种子历史记录和新增记录：删种子不改余额，删新增会退款

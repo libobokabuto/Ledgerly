@@ -127,131 +127,50 @@ class LedgerRepository(private val db: LedgerDatabase) {
     suspend fun seedIfNeeded() {
         if (accountDao.count() > 0) return
         db.withTransaction {
-            val today = LocalDate.now()
-            val zone = ZoneId.systemDefault()
-            val monthStart = today.withDayOfMonth(1)
-
-            fun at(date: LocalDate, hour: Int, minute: Int): Long =
-                date.atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
-
+            if (categoryDao.getAll().isEmpty()) {
+                categoryDao.insertAll(
+                    listOf(
+                        CategoryEntity(1, "餐饮", "restaurant", "#E08060", "EXPENSE", 1),
+                        CategoryEntity(2, "咖啡", "coffee", "#C9CBD2", "EXPENSE", 2),
+                        CategoryEntity(3, "交通", "bus", "#7FA0E6", "EXPENSE", 3),
+                        CategoryEntity(4, "购物", "shopping", "#E08060", "EXPENSE", 4),
+                        CategoryEntity(5, "居住", "home", "#5B8DEF", "EXPENSE", 5),
+                        CategoryEntity(6, "工资", "income", "#8CB4FF", "INCOME", 6),
+                        CategoryEntity(7, "其他", "other", "#6F717A", "EXPENSE", 7)
+                    )
+                )
+            }
             accountDao.insertAll(
                 listOf(
-                    AccountEntity(1, "招商银行", "SAVINGS", "CNY", 1_248_020, "#C24B3F", false, 1),
-                    AccountEntity(2, "支付宝", "ALIPAY", "CNY", 124_050, "#2F6FB8", false, 2),
-                    AccountEntity(3, "微信", "WECHAT", "CNY", 86_000, "#1D9A6C", false, 3),
-                    AccountEntity(4, "Plasma 卡", "VIRTUAL", "CNY", 49_130, "#566A8C", false, 4),
-                    AccountEntity(5, "工行信用卡", "CREDIT", "CNY", -320_000, "#3C4240", false, 5),
-                    AccountEntity(6, "花呗", "CREDIT", "CNY", -164_000, "#2F6FB8", false, 6)
-                )
-            )
-
-            categoryDao.insertAll(
-                listOf(
-                    CategoryEntity(1, "餐饮", "restaurant", "#E08060", "EXPENSE", 1),
-                    CategoryEntity(2, "咖啡", "coffee", "#C9CBD2", "EXPENSE", 2),
-                    CategoryEntity(3, "交通", "bus", "#7FA0E6", "EXPENSE", 3),
-                    CategoryEntity(4, "购物", "shopping", "#E08060", "EXPENSE", 4),
-                    CategoryEntity(5, "居住", "home", "#5B8DEF", "EXPENSE", 5),
-                    CategoryEntity(6, "工资", "income", "#8CB4FF", "INCOME", 6),
-                    CategoryEntity(7, "其他", "other", "#6F717A", "EXPENSE", 7)
-                )
-            )
-
-            transactionDao.insertAll(
-                listOf(
-                    TransactionEntity(
-                        type = "INCOME",
-                        amountMinor = 1_860_000,
-                        accountId = 1,
-                        categoryId = 6,
-                        note = "工资",
-                        occurredAt = at(monthStart, 9, 0)
+                    AccountEntity(
+                        name = "现金",
+                        type = "SAVINGS",
+                        colorHex = "#8C8F98",
+                        sortOrder = 1
                     ),
-                    TransactionEntity(
-                        type = "EXPENSE",
-                        amountMinor = 420_000,
-                        accountId = 1,
-                        categoryId = 5,
-                        note = "房租",
-                        occurredAt = at(monthStart, 10, 0)
+                    AccountEntity(
+                        name = "支付宝",
+                        type = "ALIPAY",
+                        colorHex = "#2E7CF6",
+                        sortOrder = 2
                     ),
-                    TransactionEntity(
-                        type = "EXPENSE",
-                        amountMinor = 47_390,
-                        accountId = 3,
-                        categoryId = 4,
-                        note = "山姆会员店",
-                        occurredAt = at(monthStart.plusDays(2), 18, 30)
+                    AccountEntity(
+                        name = "微信",
+                        type = "WECHAT",
+                        colorHex = "#2FB56B",
+                        sortOrder = 3
                     ),
-                    TransactionEntity(
-                        type = "EXPENSE",
-                        amountMinor = 24_580,
-                        accountId = 2,
-                        categoryId = 1,
-                        note = "海底捞",
-                        occurredAt = at(monthStart.plusDays(4), 19, 20)
-                    ),
-                    TransactionEntity(
-                        type = "EXPENSE",
-                        amountMinor = 2_720,
-                        accountId = 2,
-                        categoryId = 1,
-                        note = "麦当劳",
-                        occurredAt = at(today, 12, 31)
-                    ),
-                    TransactionEntity(
-                        type = "EXPENSE",
-                        amountMinor = 1_290,
-                        accountId = 3,
-                        categoryId = 2,
-                        note = "瑞幸咖啡",
-                        occurredAt = at(today, 14, 39)
-                    ),
-                    TransactionEntity(
-                        type = "EXPENSE",
-                        amountMinor = 1_000,
-                        accountId = 3,
-                        categoryId = 1,
-                        note = "便利店早餐",
-                        occurredAt = at(today, 7, 45)
+                    AccountEntity(
+                        name = "银行卡",
+                        type = "SAVINGS",
+                        colorHex = "#5B8DEF",
+                        sortOrder = 4
                     )
-                ).map { it.copy(affectsBalance = false) }
-            )
-
-            subscriptionDao.insertAll(
-                listOf(
-                    SubscriptionEntity(
-                        id = 1,
-                        name = "Claude Max",
-                        amountMinor = 83_431,
-                        accountId = 4,
-                        categoryId = 7,
-                        cycle = "MONTHLY",
-                        anchorEpochDay = today.plusDays(1).toEpochDay(),
-                        nextDueEpochDay = today.plusDays(1).toEpochDay()
-                    ),
-                    SubscriptionEntity(
-                        id = 2,
-                        name = "Telegram Premium",
-                        amountMinor = 3_331,
-                        accountId = 4,
-                        categoryId = 7,
-                        cycle = "MONTHLY",
-                        anchorEpochDay = today.plusDays(3).toEpochDay(),
-                        nextDueEpochDay = today.plusDays(3).toEpochDay()
-                    )
-                )
-            )
-
-            budgetDao.insert(
-                BudgetEntity(
-                    month = YearMonth.from(today).toString(),
-                    amountMinor = 1_200_000
                 )
             )
         }
+        ensureDefaultIncomeCategories()
     }
-
     suspend fun addSubscription(
         name: String,
         amountMinor: Long,
@@ -278,7 +197,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
     suspend fun deleteSubscription(item: SubscriptionEntity) {
         subscriptionDao.delete(item)
     }
-
     suspend fun resetToPersonalLedger() {
         db.withTransaction {
             transactionDao.deleteAll()
