@@ -1,0 +1,279 @@
+package com.example.shouzhang.ui
+
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import com.example.shouzhang.ui.theme.Bg
+import com.example.shouzhang.ui.theme.Blue
+import com.example.shouzhang.ui.theme.BlueBright
+import com.example.shouzhang.ui.theme.Ink
+import com.example.shouzhang.ui.theme.Line
+import com.example.shouzhang.ui.theme.Muted
+import com.example.shouzhang.ui.theme.Surface
+import com.example.shouzhang.ui.theme.White10
+
+enum class AppTab(val label: String, val icon: ImageVector) {
+    Overview("概览", Icons.Outlined.Home),
+    Calendar("日历", Icons.Outlined.CalendarMonth),
+    Report("报告", Icons.Outlined.BarChart),
+    Wallet("钱包", Icons.Outlined.AccountBalanceWallet)
+}
+
+@Composable
+fun ShouzhangApp() {
+    var tab by remember { mutableStateOf(AppTab.Overview) }
+    var showRecord by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Bg)
+    ) {
+        when (tab) {
+            AppTab.Overview -> OverviewScreen(
+                onAdd = { showRecord = true },
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+            )
+
+            else -> PlaceholderScreen(
+                title = tab.label,
+                onBack = { tab = AppTab.Overview }
+            )
+        }
+
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(150.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Transparent,
+                            Bg.copy(alpha = 0.92f),
+                            Bg
+                        )
+                    )
+                )
+                .zIndex(1f)
+        )
+
+        BottomDock(
+            selected = tab,
+            onSelect = { tab = it },
+            onSearch = {
+                Toast.makeText(context, "搜索：下一步接入", Toast.LENGTH_SHORT).show()
+            },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .zIndex(2f)
+        )
+    }
+
+    if (showRecord) {
+        RecordSheet(onDismiss = { showRecord = false })
+    }
+}
+
+@Composable
+private fun BottomDock(
+    selected: AppTab,
+    onSelect: (AppTab) -> Unit,
+    onSearch: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 24.dp, end = 24.dp, bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .height(64.dp)
+                .glassSurface(RoundedCornerShape(24.dp))
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppTab.entries.forEach { tab ->
+                DockItem(
+                    tab = tab,
+                    selected = tab == selected,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onSelect(tab) }
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .size(62.dp)
+                .glassSurface(CircleShape)
+                .clickable(onClick = onSearch),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = "搜索",
+                tint = Color(0xFFEDEEF1),
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DockItem(
+    tab: AppTab,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .then(
+                    if (selected) {
+                        Modifier
+                            .background(Color.White.copy(alpha = 0.07f))
+                            .border(
+                                width = 1.dp,
+                                color = Color.White.copy(alpha = 0.09f),
+                                shape = CircleShape
+                            )
+                    } else {
+                        Modifier
+                    }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = tab.icon,
+                contentDescription = tab.label,
+                tint = if (selected) BlueBright else Color(0xFF8B8E97),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = tab.label,
+            fontSize = 10.5.sp,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            color = if (selected) BlueBright else Color(0xFF8B8E97)
+        )
+    }
+}
+
+@Composable
+private fun PlaceholderScreen(title: String, onBack: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .padding(horizontal = 18.dp)
+    ) {
+        Spacer(Modifier.height(18.dp))
+        Text("下一步", fontSize = 11.5.sp, color = Muted)
+        Spacer(Modifier.height(4.dp))
+        Text(title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
+        Spacer(Modifier.height(20.dp))
+
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(Surface)
+                .border(1.dp, Line, RoundedCornerShape(18.dp))
+                .padding(18.dp)
+        ) {
+            Text(
+                "这一屏下一版接入",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Ink
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "先把概览跑通，再逐页接日历、报告和钱包。",
+                fontSize = 12.sp,
+                color = Muted,
+                lineHeight = 18.sp
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
+        Text(
+            "回到概览",
+            fontSize = 12.sp,
+            color = Blue,
+            modifier = Modifier.clickable(onClick = onBack)
+        )
+    }
+}
+
+private fun Modifier.glassSurface(shape: Shape): Modifier = this
+    .clip(shape)
+    .background(Color(0xF2141416))
+    .background(
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.09f),
+                Color.Transparent,
+                Color.Transparent
+            )
+        )
+    )
+    .border(1.dp, White10.copy(alpha = 0.10f), shape)

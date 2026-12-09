@@ -1,0 +1,1533 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>简账 · Android 记账原型</title>
+<style>
+/* =========================================================
+   简账 · Android 原型
+   基准画布：412 × 915（Pixel 7 逻辑尺寸）
+   ========================================================= */
+
+:root{
+  --bg:#F7F6F2;
+  --surface:#FFFFFF;
+  --line:#E9E6DE;
+  --line-soft:#F1EFE9;
+  --ink:#1B1E1B;
+  --muted:#6F756E;
+  --faint:#9AA097;
+  --primary:#12695A;
+  --primary-deep:#0C5145;
+  --primary-soft:#E4F1EC;
+  --amber:#A95D1E;
+  --amber-soft:#FBF0E1;
+  --red:#B24336;
+  --positive:#14795B;
+  --font:"Roboto","Noto Sans SC","PingFang SC","Microsoft YaHei UI",
+         "Segoe UI",system-ui,sans-serif;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:var(--font);
+  color:var(--ink);
+  background:
+    radial-gradient(80% 60% at 50% 0%,#F1EEE7 0%,#E7E3DA 55%,#DED9CF 100%);
+  display:grid;place-items:center;min-height:100svh;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit}
+
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.ico{
+  width:20px;height:20px;display:block;
+  fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.ico--flip{transform:rotate(180deg)}
+
+/* ---------------- phone ---------------- */
+.stage{padding:30px}
+.phone{
+  position:relative;
+  width:412px;height:915px;
+  border-radius:34px;
+  background:var(--bg);
+  overflow:hidden;
+  isolation:isolate;
+  box-shadow:
+    0 0 0 7px #17181A,
+    0 0 0 8px #2C2E30,
+    0 36px 70px -20px rgba(30,32,28,.55);
+}
+
+/* ---------------- status bar ---------------- */
+.statusbar{
+  position:absolute;left:0;right:0;top:0;height:30px;z-index:40;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 18px 0;
+  font-size:12px;font-weight:600;color:#1B1E1B;
+}
+.sb-right{display:flex;align-items:center;gap:5px}
+.signal{display:flex;align-items:flex-end;gap:2px;height:10px}
+.signal i{display:block;width:2.6px;border-radius:1px;background:#1B1E1B}
+.signal i:nth-child(1){height:4px}
+.signal i:nth-child(2){height:6px}
+.signal i:nth-child(3){height:8px}
+.signal i:nth-child(4){height:10px}
+.wifi{width:15px;height:11px}
+.battery{display:flex;align-items:center;gap:3px}
+.battery-cell{
+  position:relative;display:block;width:19px;height:10px;
+  border:1.2px solid rgba(27,30,27,.7);border-radius:3px;padding:1.2px;
+}
+.battery-cell::after{
+  content:"";position:absolute;right:-2.8px;top:2.8px;
+  width:1.8px;height:3.6px;border-radius:0 1px 1px 0;
+  background:rgba(27,30,27,.7);
+}
+.battery-cell b{display:block;height:100%;width:70%;background:#1B1E1B;border-radius:1.4px}
+.battery em{font-style:normal;font-size:10px;font-weight:600;letter-spacing:.01em}
+
+/* ---------------- scroll area ---------------- */
+.views{position:absolute;left:0;right:0;top:30px;bottom:80px}
+.screen{
+  position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;
+  padding:6px 18px 34px;
+  scrollbar-width:none;
+}
+.screen::-webkit-scrollbar{display:none}
+.screen[hidden]{display:none}
+
+/* ---------------- common ---------------- */
+.page-head{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  margin:8px 0 16px;
+}
+.kicker{margin:0 0 3px;font-size:11.5px;color:var(--muted);letter-spacing:.01em}
+.page-head h1{
+  margin:0;font-size:28px;line-height:1.1;font-weight:700;
+  letter-spacing:-.025em;
+}
+.round-btn{
+  width:40px;height:40px;border-radius:50%;
+  border:1px solid var(--line);background:var(--surface);
+  color:#525852;display:grid;place-items:center;
+  cursor:pointer;padding:0;
+}
+.round-btn .ico{width:19px;height:19px}
+.round-btn--sm{width:34px;height:34px;background:#EFEDE7;border-color:transparent}
+.round-btn--sm .ico{width:16px;height:16px}
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:16px;
+  margin-bottom:14px;
+  box-shadow:0 1px 2px rgba(25,30,25,.035);
+}
+.card--list{padding:2px 14px}
+.card-top{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:8px;
+}
+.card-top h3{margin:0;font-size:14px;font-weight:650;letter-spacing:-.01em}
+.label{font-size:12px;color:var(--muted)}
+.text-btn{
+  border:0;background:none;padding:0;cursor:pointer;
+  font-size:12px;color:var(--primary);font-weight:550;
+}
+.hint{font-size:10.5px;color:var(--faint)}
+
+.big-row{display:flex;align-items:flex-end;justify-content:space-between}
+.big-amount{
+  font-size:34px;line-height:1.08;font-weight:700;
+  letter-spacing:-.035em;font-feature-settings:"tnum" 1;
+}
+.dec{font-size:.52em;font-weight:650;letter-spacing:-.01em}
+.count{font-size:11.5px;color:var(--faint);padding-bottom:4px}
+.pos{color:var(--positive)}
+
+.section-head{
+  display:flex;align-items:baseline;justify-content:space-between;
+  margin:2px 2px 8px;
+}
+.section-head h2{margin:0;font-size:14px;font-weight:650;letter-spacing:-.01em}
+
+/* ---------------- summary ---------------- */
+.summary{padding:15px 16px 14px}
+.income-line{
+  display:flex;align-items:center;gap:7px;
+  margin-top:5px;font-size:11.5px;color:var(--muted);
+}
+.income-line b{font-size:12px;font-weight:600;color:var(--ink)}
+.income-line .sep{width:3px;height:3px;border-radius:50%;background:#D5D2CA}
+.budget{margin-top:12px}
+.budget-head{
+  display:flex;justify-content:space-between;
+  font-size:10.5px;color:var(--muted);
+}
+.bar{height:6px;border-radius:3px;background:#EFEDE7;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--primary)}
+
+/* ---------------- alert ---------------- */
+.alert{
+  width:100%;display:flex;align-items:center;gap:10px;
+  padding:10px 12px;margin:0 0 16px;
+  border:1px solid #F0DDC5;border-radius:14px;
+  background:var(--amber-soft);
+  text-align:left;cursor:pointer;color:var(--amber);
+}
+.alert-ico{
+  width:30px;height:30px;border-radius:50%;flex:0 0 30px;
+  display:grid;place-items:center;
+  background:#F6E3CB;color:var(--amber);
+}
+.alert-ico .ico{width:16px;height:16px}
+.alert-copy{flex:1;min-width:0}
+.alert-copy b{display:block;font-size:12.5px;font-weight:650;color:#6E3E12}
+.alert-copy small{display:block;margin-top:2px;font-size:10.5px;color:#A16A38}
+.chev{width:16px;height:16px;color:#B98A5C;flex:0 0 16px}
+
+/* ---------------- quick ---------------- */
+.quick-row{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:4px;margin-bottom:18px;
+}
+.quick{
+  border:0;background:none;padding:5px 0 3px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+.q-icon{
+  width:38px;height:38px;border-radius:50%;
+  display:grid;place-items:center;
+}
+.q-icon .ico{width:19px;height:19px}
+.q-icon--amber{background:#F6EBDD;color:#9A5A21}
+.q-icon--orange{background:#FBEAE1;color:#B4552B}
+.q-icon--blue{background:#E7EEF9;color:#2F5C8F}
+.q-icon--grey{background:#EFEEE9;color:#6F756E}
+.q-name{font-size:11.5px;color:var(--ink);font-weight:500}
+.q-amt{font-size:9.5px;color:var(--faint);font-feature-settings:"tnum" 1}
+
+.tag{
+  font-size:9.5px;padding:3px 8px;border-radius:20px;
+  background:var(--amber-soft);color:var(--amber);
+  font-weight:550;letter-spacing:.02em;
+}
+
+/* ---------------- bills ---------------- */
+.bill{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 0;border-bottom:1px solid var(--line-soft);
+}
+.bill:last-of-type{border-bottom:0}
+.app{
+  width:36px;height:36px;border-radius:11px;flex:0 0 36px;
+  display:grid;place-items:center;
+}
+.app .ico{width:19px;height:19px}
+.app--claude{background:#FBEAE2;color:#D2603A}
+.app--telegram{background:#E6F2FB;color:#2E86C8}
+.bill-copy{flex:1;min-width:0}
+.bill-copy b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bill-copy small{display:block;margin-top:2px;font-size:10.5px;color:var(--faint)}
+.bill-amt{text-align:right}
+.bill-amt b{display:block;font-size:13.5px;font-weight:650;letter-spacing:-.01em}
+.bill-amt small{display:block;margin-top:1px;font-size:10px;color:var(--faint)}
+.card-foot{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:10px 0;border:0;border-top:1px solid var(--line-soft);
+  background:none;color:var(--muted);font-size:11px;cursor:pointer;
+}
+.card-foot b{color:var(--ink);font-weight:650}
+.card-foot .chev{color:#B4B8B2}
+
+/* ---------------- transaction rows ---------------- */
+.tx{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 0;border-bottom:1px solid var(--line-soft);
+}
+.tx:last-child{border-bottom:0}
+.tx-icon{
+  width:36px;height:36px;border-radius:11px;flex:0 0 36px;
+  display:grid;place-items:center;
+}
+.tx-icon .ico{width:18px;height:18px}
+.tx-icon--blue{background:#E7EEF9;color:#2F5C8F}
+.tx-icon--orange{background:#FBEAE1;color:#B4552B}
+.tx-icon--green{background:#E4F1EC;color:#14795B}
+.tx-copy{flex:1;min-width:0}
+.tx-copy b{display:block;font-size:13px;font-weight:550}
+.tx-copy small{display:block;margin-top:2px;font-size:10.5px;color:var(--faint)}
+.tx-amt{font-size:13.5px;font-weight:650;letter-spacing:-.01em;font-feature-settings:"tnum" 1}
+
+/* ---------------- calendar ---------------- */
+.cal-totals{display:flex;gap:18px;margin:-4px 2px 10px;font-size:11px;color:var(--muted)}
+.cal-totals b{font-size:12px;color:var(--ink);font-weight:600}
+.stepper{display:flex;gap:6px}
+.stepper button{
+  width:36px;height:36px;padding:0;cursor:pointer;
+  border:1px solid var(--line);border-radius:10px;background:var(--surface);
+  color:var(--muted);display:grid;place-items:center;
+}
+.stepper .ico{width:16px;height:16px}
+.cal-card{padding:12px 10px 10px;margin-bottom:14px}
+.weekdays{
+  display:grid;grid-template-columns:repeat(7,1fr);
+  text-align:center;font-size:10.5px;color:var(--faint);
+  padding:0 0 6px;
+}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.day{
+  height:46px;border-radius:11px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:1px;font-size:13.5px;font-weight:500;color:var(--ink);
+  position:relative;
+}
+.day em{
+  font-style:normal;font-size:8.5px;color:var(--faint);
+  line-height:1;font-feature-settings:"tnum" 1;
+}
+.day--empty{visibility:hidden}
+.day--today{background:var(--primary);color:#fff;box-shadow:0 6px 14px -5px rgba(18,105,90,.55)}
+.day--today em{color:rgba(255,255,255,.72)}
+.day--bill::after{
+  content:"";position:absolute;bottom:5px;left:50%;margin-left:-1.5px;
+  width:3px;height:3px;border-radius:50%;background:#D97B3F;
+}
+.day--today.day--bill::after{background:#F2C9A6}
+.day-chip{
+  width:22px;height:22px;border-radius:7px;
+  display:grid;place-items:center;
+  background:#FBEAE2;color:#D2603A;
+}
+.day-chip .ico{width:13px;height:13px}
+.day-head{
+  display:flex;align-items:baseline;justify-content:space-between;
+  margin:2px 2px 8px;font-size:12.5px;
+}
+.day-head b{font-size:13px;font-weight:650}
+.day-head span{color:var(--muted);font-feature-settings:"tnum" 1}
+.hint-box{
+  display:flex;gap:8px;align-items:center;
+  padding:11px 12px;border-radius:12px;
+  background:#F1EFE9;color:#7D837C;font-size:10.5px;line-height:1.5;
+}
+.hint-dot{width:6px;height:6px;border-radius:50%;background:#D97B3F;flex:0 0 6px}
+
+/* ---------------- report ---------------- */
+.seg{
+  display:flex;background:#ECE9E2;border-radius:10px;padding:3px;
+}
+.seg button{
+  width:44px;height:28px;border:0;border-radius:8px;
+  background:transparent;color:var(--muted);font-size:12px;cursor:pointer;
+}
+.seg button.is-on{
+  background:#fff;color:var(--ink);font-weight:600;
+  box-shadow:0 1px 2px rgba(30,30,25,.08);
+}
+.month-nav{
+  display:flex;align-items:center;justify-content:center;gap:26px;
+  margin:-2px 0 12px;
+}
+.month-nav button{
+  width:28px;height:28px;border:0;background:none;color:var(--muted);
+  display:grid;place-items:center;cursor:pointer;
+}
+.month-nav b{font-size:13px;font-weight:600;min-width:36px;text-align:center}
+.delta{
+  display:flex;align-items:center;gap:2px;
+  font-size:10.5px;color:var(--amber);font-weight:550;
+}
+.delta .ico{width:13px;height:13px}
+.stat-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:8px;margin-top:12px;padding-top:12px;
+  border-top:1px solid var(--line-soft);
+}
+.stat-grid small{display:block;font-size:10px;color:var(--faint)}
+.stat-grid b{display:block;margin-top:3px;font-size:13px;font-weight:650;letter-spacing:-.01em}
+
+.cat-wrap{display:flex;align-items:center;gap:14px;margin-top:10px}
+.donut{
+  flex:0 0 104px;width:104px;height:104px;border-radius:50%;
+  display:grid;place-items:center;
+  background:conic-gradient(
+    #0F6B57 0 67%,
+    #D97B3F 67% 79%,
+    #4C7BC4 79% 89%,
+    #C9CEC8 89% 100%);
+}
+.donut-hole{
+  width:74px;height:74px;border-radius:50%;background:#fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.donut-hole b{font-size:18px;font-weight:700;letter-spacing:-.02em}
+.donut-hole small{font-size:9.5px;color:var(--faint);margin-top:1px}
+.cat-list{flex:1}
+.cat-list > div{
+  display:grid;grid-template-columns:7px 1fr auto;
+  align-items:center;gap:8px;padding:5px 0;
+}
+.cat-list i{width:7px;height:7px;border-radius:50%}
+.cat-list span{font-size:11.5px;color:var(--muted)}
+.cat-list b{font-size:11.5px;font-weight:600}
+
+.legend{display:flex;gap:10px}
+.legend span{display:flex;align-items:center;gap:3px;font-size:9.5px;color:var(--faint)}
+.legend i{width:7px;height:7px;border-radius:2px}
+.chart{
+  display:flex;align-items:flex-end;gap:8px;
+  height:150px;padding-top:8px;margin-top:4px;
+}
+.bar-col{
+  flex:1;height:100%;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;
+}
+.bar-pair{
+  flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;
+}
+.bar-pair i{display:block;width:9px;border-radius:3px 3px 2px 2px}
+.bar-pair .exp{background:#0F6B57}
+.bar-pair .inc{background:#CDE7DD}
+.bar-col span{font-size:9.5px;color:var(--faint)}
+
+.merchant-row{
+  display:flex;align-items:baseline;gap:8px;margin-top:10px;
+}
+.m-name{flex:1;font-size:12px;font-weight:500}
+.m-count{font-size:9.5px;color:var(--faint)}
+.merchant-row b{font-size:12px;font-weight:600;font-feature-settings:"tnum" 1}
+.m-bar{height:5px;border-radius:3px;background:#F0EEE8;margin-top:5px;overflow:hidden}
+.m-bar i{display:block;height:100%;border-radius:3px;background:var(--primary)}
+
+/* ---------------- wallet ---------------- */
+.net{
+  background:linear-gradient(180deg,#F3FAF7 0%,#FFFFFF 70%);
+  border-color:#DDEDE6;
+}
+.net .big-amount{margin-top:4px}
+.net-meta{margin-top:5px;font-size:10.5px;color:#7C8A82}
+.acct{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 0;border-bottom:1px solid var(--line-soft);
+}
+.acct:last-child{border-bottom:0}
+.acct-icon{
+  width:36px;height:36px;border-radius:11px;flex:0 0 36px;
+  display:grid;place-items:center;
+  font-size:12px;font-weight:700;color:#fff;
+}
+.acct-icon .ico{width:18px;height:18px}
+.acct-icon--red{background:#C24B3F}
+.acct-icon--blue{background:#2F6FB8}
+.acct-icon--green{background:#1D9A6C}
+.acct-icon--violet{background:#6E63B8}
+.acct-icon--dark{background:#3C4240}
+.acct-copy{flex:1;min-width:0}
+.acct-copy b{display:block;font-size:13px;font-weight:550}
+.acct-copy small{display:block;margin-top:2px;font-size:10.5px;color:var(--faint)}
+.acct-amt{font-size:13.5px;font-weight:650;letter-spacing:-.01em;font-feature-settings:"tnum" 1}
+.acct-amt--debt{color:var(--red)}
+.tip{
+  margin:4px 2px 0;padding:12px 2px;
+  font-size:10.5px;line-height:1.6;color:#8B918A;
+}
+
+/* ---------------- fab / nav ---------------- */
+/* ---------------- nav ---------------- */
+.scroll-fade{
+  position:absolute;left:0;right:0;bottom:80px;height:26px;z-index:54;
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(247,246,242,0) 0%,rgba(247,246,242,.92) 100%);
+}
+
+.bottom-nav{
+  position:absolute;left:0;right:0;bottom:0;z-index:55;
+  height:80px;padding:6px 8px 0;
+  display:flex;align-items:flex-start;
+  background:rgba(255,255,255,.97);
+  border-top:1px solid var(--line);
+  box-shadow:0 -6px 18px rgba(30,32,28,.04);
+}
+.nav-item{
+  flex:1;height:56px;border:0;background:none;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  color:#8B918A;font-size:10.5px;font-weight:500;
+}
+.nav-pill{
+  width:36px;height:26px;border-radius:13px;
+  display:grid;place-items:center;
+}
+.nav-pill .ico{width:20px;height:20px}
+.nav-item.is-active{color:var(--primary)}
+.nav-item.is-active .nav-pill{background:var(--primary-soft);stroke-width:1.9}
+.nav-item.is-active .nav-pill .ico{stroke-width:1.95}
+.gesture{
+  position:absolute;left:50%;bottom:7px;z-index:56;
+  width:110px;height:4px;margin-left:-55px;border-radius:2px;
+  background:#1B1E1B;opacity:.22;
+}
+
+/* ---------------- toast ---------------- */
+.toast{
+  position:absolute;left:50%;bottom:96px;z-index:120;
+  transform:translate(-50%,8px);
+  max-width:300px;padding:10px 16px;border-radius:12px;
+  background:rgba(27,30,27,.92);color:#fff;
+  font-size:11.5px;line-height:1.4;text-align:center;
+  opacity:0;pointer-events:none;
+  transition:opacity .2s ease,transform .2s ease;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------------- record sheet ---------------- */
+.modal{position:absolute;inset:0;z-index:100}
+.modal[hidden]{display:none}
+.modal-bg{
+  position:absolute;inset:0;background:rgba(22,26,23,.38);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  opacity:0;transition:opacity .22s ease;
+}
+.sheet{
+  position:absolute;left:0;right:0;bottom:0;
+  padding:8px 20px 20px;
+  background:var(--bg);
+  border-radius:26px 26px 0 0;
+  box-shadow:0 -18px 40px rgba(20,25,21,.2);
+  transform:translateY(102%);
+  transition:transform .3s cubic-bezier(.22,.9,.24,1);
+}
+.modal.open .modal-bg{opacity:1}
+.modal.open .sheet{transform:translateY(0)}
+.grabber{
+  width:36px;height:4px;border-radius:2px;
+  background:#D8D5CD;margin:0 auto 10px;
+}
+.sheet-head{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:4px;
+}
+.sheet-head h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.amount-field{
+  display:flex;align-items:baseline;gap:4px;
+  padding:6px 2px 12px;
+}
+.amount-field > span{font-size:24px;font-weight:600;color:var(--muted)}
+.amount-field input{
+  flex:1;min-width:0;border:0;background:transparent;outline:none;
+  font-family:inherit;font-size:40px;font-weight:700;letter-spacing:-.03em;
+  color:var(--ink);padding:0;
+}
+.amount-field em{font-style:normal;font-size:10.5px;color:var(--faint)}
+.field-label{font-size:11px;color:var(--muted);margin:8px 2px 7px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{
+  border:1px solid var(--line);background:#fff;border-radius:10px;
+  padding:8px 12px;font-size:11.5px;color:#5E655E;cursor:pointer;
+}
+.chip.is-on{background:var(--primary);border-color:var(--primary);color:#fff}
+.chip--acct{display:flex;align-items:center;gap:5px}
+.c-dot{width:7px;height:7px;border-radius:50%;display:block}
+.c-dot--green{background:#1D9A6C}
+.c-dot--blue{background:#2F6FB8}
+.c-dot--red{background:#C24B3F}
+.sheet-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 2px;border-top:1px solid var(--line);
+  margin-top:12px;
+}
+.sheet-row + .sheet-row{margin-top:0}
+.sheet-row span{font-size:11.5px;color:var(--muted)}
+.sheet-row b{font-size:12.5px;font-weight:550}
+.sheet-row input{
+  border:0;background:transparent;outline:none;text-align:right;
+  font-family:inherit;font-size:12px;color:var(--ink);width:60%;
+}
+.save-btn{
+  width:100%;height:50px;margin-top:16px;border:0;border-radius:15px;
+  background:var(--primary);color:#fff;font-size:14px;font-weight:600;
+  letter-spacing:.02em;cursor:pointer;
+  box-shadow:0 10px 20px -10px rgba(18,105,90,.7);
+}
+
+/* ---------------- screenshot mode ---------------- */
+html.shot,html.shot body{background:#fff}
+html.shot body{display:block;min-height:0}
+html.shot .stage{position:absolute;left:0;top:0;padding:0}
+html.shot .phone{
+  position:absolute;left:0;top:0;
+  width:412px;height:915px;border-radius:0;box-shadow:none;
+}
+
+@media (max-width:540px){
+  body{display:block;background:#000}
+  .stage{padding:0}
+  .phone{width:100vw;height:100svh;border-radius:0;box-shadow:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition-duration:.01ms !important;animation-duration:.01ms !important}
+}
+
+/* =========================================================
+   Dark theme — neutral charcoal + one blue accent + glass dock
+   ========================================================= */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0B0B0D;
+  --surface:#161618;
+  --line:rgba(255,255,255,.07);
+  --line-soft:rgba(255,255,255,.055);
+  --ink:#F4F4F6;
+  --muted:#9A9CA4;
+  --faint:#6F717A;
+  --primary:#5B8DEF;
+  --primary-deep:#4478CF;
+  --primary-soft:rgba(91,141,239,.14);
+  --amber:#D99A5B;
+  --amber-soft:rgba(217,154,91,.10);
+  --red:#E57366;
+  --positive:#8CB4FF;
+}
+
+html[data-theme="dark"] .phone{
+  background:
+    radial-gradient(75% 40% at 50% -8%,rgba(255,246,236,.07) 0%,rgba(255,246,236,0) 70%),
+    radial-gradient(48% 28% at 94% 10%,rgba(120,135,170,.06) 0%,rgba(120,135,170,0) 72%),
+    #0B0B0D;
+  box-shadow:
+    0 0 0 7px #060607,
+    0 0 0 8px #26262A,
+    0 38px 74px -20px rgba(0,0,0,.75);
+}
+
+html[data-theme="dark"] .screen--overview,
+html[data-theme="dark"] .screen--calendar{background:transparent}
+html[data-theme="dark"] .screen--calendar::before{
+  background:radial-gradient(circle,rgba(255,255,255,.05),rgba(255,255,255,0) 64%);
+  filter:blur(20px);
+}
+
+/* status bar */
+html[data-theme="dark"] .statusbar{color:#F2F2F4}
+html[data-theme="dark"] .signal i{background:#F2F2F4}
+html[data-theme="dark"] .battery-cell{border-color:rgba(242,242,244,.6)}
+html[data-theme="dark"] .battery-cell::after{background:rgba(242,242,244,.6)}
+html[data-theme="dark"] .battery-cell b{background:#F2F2F4}
+
+/* surfaces */
+html[data-theme="dark"] .card{
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.05) 0%,rgba(255,255,255,.015) 100%),
+    #161618;
+  border-color:rgba(255,255,255,.07);
+  box-shadow:
+    0 18px 44px -30px rgba(0,0,0,.9),
+    inset 0 1px 0 rgba(255,255,255,.05);
+}
+html[data-theme="dark"] .summary{
+  background:
+    radial-gradient(120% 100% at 0% 0%,rgba(255,255,255,.05) 0%,rgba(255,255,255,0) 58%),
+    linear-gradient(180deg,#1A1A1D 0%,#161618 100%);
+}
+html[data-theme="dark"] .net{
+  background:linear-gradient(180deg,#191A1E 0%,#141416 100%);
+  border-color:rgba(255,255,255,.08);
+}
+html[data-theme="dark"] .net-meta{color:#8C8F98}
+html[data-theme="dark"] .income-line .sep{background:rgba(255,255,255,.2)}
+html[data-theme="dark"] .bar{background:rgba(255,255,255,.08)}
+html[data-theme="dark"] .bar i{background:#E8E8EB}
+html[data-theme="dark"] .count{color:var(--faint)}
+
+/* header actions */
+html[data-theme="dark"] .head-actions{display:flex;align-items:center;gap:8px}
+html[data-theme="dark"] .round-btn{
+  background:rgba(255,255,255,.06);
+  border-color:rgba(255,255,255,.10);
+  color:#E6E7EA;
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+}
+html[data-theme="dark"] .round-btn--sm{background:rgba(255,255,255,.08);border-color:transparent}
+html[data-theme="dark"] .round-btn--add{
+  background:rgba(255,255,255,.10);
+  border-color:rgba(255,255,255,.14);
+  color:#FFFFFF;
+}
+html[data-theme="dark"] .round-btn--add .ico{stroke-width:2.1}
+html[data-theme="dark"] .stepper button{
+  background:rgba(255,255,255,.05);
+  border-color:rgba(255,255,255,.08);
+  color:#A5A7AE;
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+}
+
+/* alert */
+html[data-theme="dark"] .alert{
+  background:rgba(217,154,91,.10);
+  border-color:rgba(217,154,91,.20);
+}
+html[data-theme="dark"] .alert-ico{background:rgba(217,154,91,.14);color:#D99A5B}
+html[data-theme="dark"] .alert-copy b{color:#EBC08F}
+html[data-theme="dark"] .alert-copy small{color:#B88E63}
+html[data-theme="dark"] .chev{color:#A87E55}
+
+/* quick actions */
+html[data-theme="dark"] .q-icon--amber{background:rgba(217,154,91,.14);color:#D99A5B}
+html[data-theme="dark"] .q-icon--orange{background:rgba(224,128,96,.14);color:#E08060}
+html[data-theme="dark"] .q-icon--blue{background:rgba(127,160,230,.14);color:#7FA0E6}
+html[data-theme="dark"] .q-icon--grey{background:rgba(255,255,255,.06);color:#A5A7AE}
+
+/* bills / transactions */
+html[data-theme="dark"] .app--claude{background:rgba(224,128,96,.14);color:#E08060}
+html[data-theme="dark"] .app--telegram{background:rgba(90,160,220,.14);color:#69AEE0}
+html[data-theme="dark"] .tx-icon--blue{background:rgba(127,160,230,.14);color:#7FA0E6}
+html[data-theme="dark"] .tx-icon--orange{background:rgba(224,128,96,.14);color:#E08060}
+html[data-theme="dark"] .tx-icon--green{background:rgba(255,255,255,.06);color:#B9BCC4}
+
+/* calendar */
+html[data-theme="dark"] .cal-totals b{color:#EDEEF1}
+html[data-theme="dark"] .day{
+  color:#E7E8EC;
+  background:rgba(255,255,255,.035);
+}
+html[data-theme="dark"] .day em{color:#6E7078}
+html[data-theme="dark"] .day--empty{background:transparent}
+html[data-theme="dark"] .day--today{
+  background:rgba(255,255,255,.055);
+  color:#FF6A5C;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);
+}
+html[data-theme="dark"] .day--today em{color:rgba(255,106,92,.7)}
+html[data-theme="dark"] .day--today::after{
+  content:"";position:absolute;left:50%;bottom:4px;
+  width:14px;height:2px;margin-left:-7px;border-radius:1px;
+  background:#FF5F51;box-shadow:0 0 8px rgba(255,95,81,.45);
+}
+html[data-theme="dark"] .day--bill::after{background:#D99A5B}
+html[data-theme="dark"] .hint-box{background:rgba(255,255,255,.045);color:#8B8E97}
+html[data-theme="dark"] .hint-dot{background:#D99A5B}
+
+/* report */
+html[data-theme="dark"] .seg{background:rgba(255,255,255,.055)}
+html[data-theme="dark"] .seg button.is-on{
+  background:rgba(255,255,255,.12);
+  color:#F2F2F4;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+html[data-theme="dark"] .stat-grid{border-top-color:rgba(255,255,255,.06)}
+html[data-theme="dark"] .donut{
+  background:conic-gradient(
+    #C9CBD2 0 67%,
+    #D99A5B 67% 79%,
+    #5B8DEF 79% 89%,
+    #3F434B 89% 100%);
+}
+html[data-theme="dark"] .donut-hole{background:#17181A}
+html[data-theme="dark"] .bar-pair .exp{background:#8FB4E8}
+html[data-theme="dark"] .bar-pair .inc{background:#3A5478}
+html[data-theme="dark"] .m-bar{background:rgba(255,255,255,.06)}
+
+/* wallet */
+html[data-theme="dark"] .acct{border-bottom-color:rgba(255,255,255,.055)}
+html[data-theme="dark"] .acct-icon--violet{background:#566A8C}
+html[data-theme="dark"] .tip{color:#7A7D85}
+
+/* ---------- dock: glass pill + separate search circle ---------- */
+html[data-theme="dark"] .views{bottom:0}
+html[data-theme="dark"] .screen{padding-bottom:124px}
+html[data-theme="dark"] .scroll-fade{display:none}
+html[data-theme="dark"] .dock{
+  position:absolute;left:24px;right:24px;bottom:14px;z-index:55;
+  display:flex;align-items:center;gap:10px;
+}
+html[data-theme="dark"] .bottom-nav{
+  position:relative;left:auto;right:auto;bottom:auto;
+  flex:1;height:64px;padding:0 4px;
+  display:flex;align-items:center;justify-content:space-around;
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:24px;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 42%,rgba(255,255,255,0) 100%),
+    rgba(20,20,22,.55);
+  -webkit-backdrop-filter:blur(30px) saturate(150%);
+  backdrop-filter:blur(30px) saturate(150%);
+  box-shadow:
+    0 18px 44px rgba(0,0,0,.55),
+    inset 0 1px 0 rgba(255,255,255,.12),
+    inset 0 -1px 0 rgba(255,255,255,.03);
+}
+html[data-theme="dark"] .nav-item{height:56px;color:#8B8E97}
+html[data-theme="dark"] .nav-item.is-active{color:#6EA8FF}
+html[data-theme="dark"] .nav-pill{
+  width:34px;height:34px;border-radius:50%;
+  display:grid;place-items:center;
+}
+html[data-theme="dark"] .nav-item.is-active .nav-pill{
+  background:rgba(255,255,255,.07);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);
+}
+html[data-theme="dark"] .search-btn{
+  flex:0 0 62px;width:62px;height:62px;padding:0;border-radius:50%;
+  border:1px solid rgba(255,255,255,.10);
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 42%,rgba(255,255,255,0) 100%),
+    rgba(20,20,22,.55);
+  -webkit-backdrop-filter:blur(30px) saturate(150%);
+  backdrop-filter:blur(30px) saturate(150%);
+  box-shadow:
+    0 18px 44px rgba(0,0,0,.5),
+    inset 0 1px 0 rgba(255,255,255,.12);
+  color:#EDEEF1;
+  display:grid;place-items:center;cursor:pointer;
+}
+html[data-theme="dark"] .search-btn .ico{width:22px;height:22px}
+html[data-theme="dark"] .gesture{background:rgba(255,255,255,.26);bottom:5px}
+
+/* ---------- record sheet ---------- */
+html[data-theme="dark"] .modal-bg{background:rgba(0,0,0,.6)}
+html[data-theme="dark"] .sheet{
+  background:linear-gradient(180deg,#1B1B1E 0%,#101012 100%);
+  box-shadow:
+    0 -26px 60px rgba(0,0,0,.65),
+    inset 0 1px 0 rgba(255,255,255,.07);
+}
+html[data-theme="dark"] .grabber{background:#3A3B40}
+html[data-theme="dark"] .amount-field > span{color:#8B8E97}
+html[data-theme="dark"] .amount-field input{color:#F5F5F7}
+html[data-theme="dark"] .chip{
+  background:rgba(255,255,255,.05);
+  border-color:rgba(255,255,255,.09);
+  color:#C4C6CD;
+}
+html[data-theme="dark"] .chip.is-on{
+  background:#F2F2F4;
+  border-color:#F2F2F4;
+  color:#0B0B0D;
+  font-weight:600;
+}
+html[data-theme="dark"] .sheet-row{border-top-color:rgba(255,255,255,.06)}
+html[data-theme="dark"] .save-btn{
+  background:#F2F2F4;
+  color:#0B0B0D;
+  box-shadow:0 12px 24px -12px rgba(0,0,0,.8);
+}
+html[data-theme="dark"] .toast{
+  background:rgba(18,18,20,.94);
+  border:1px solid rgba(255,255,255,.08);
+}
+
+</style>
+</head>
+<body>
+
+<!-- ============ icons ============ -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24">
+    <path d="M3.8 10.7 12 3.9l8.2 6.8M5.8 9.6V20h12.4V9.6"/>
+    <path d="M9.8 20v-5.4h4.4V20"/>
+  </symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24">
+    <rect x="3.6" y="4.8" width="16.8" height="15.4" rx="3"/>
+    <path d="M8 2.8v3.6M16 2.8v3.6M3.8 9.4h16.4"/>
+  </symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24">
+    <path d="M5.2 20V12M12 20V5.2M18.8 20v-5.4"/>
+  </symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24">
+    <rect x="3" y="5.4" width="18" height="13.6" rx="3.2"/>
+    <path d="M3 9.6h18"/>
+    <circle cx="16.7" cy="14.8" r="1.1" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.2v13.6M5.2 12h13.6"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24">
+    <path d="M4 7h4.6M13.4 7H20M4 12h8.6M17.4 12H20M4 17h2.6M11.4 17H20"/>
+    <circle cx="11" cy="7" r="2"/>
+    <circle cx="15" cy="12" r="2"/>
+    <circle cx="9" cy="17" r="2"/>
+  </symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.4 6.2 15.4 12l-6 5.8"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24">
+    <path d="M2.8 12S6.2 6 12 6s9.2 6 9.2 6-3.4 6-9.2 6S2.8 12 2.8 12z"/>
+    <circle cx="12" cy="12" r="2.6"/>
+  </symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24">
+    <path d="M12 3.8 21 19.6H3z"/><path d="M12 9.4v4.3"/>
+    <circle cx="12" cy="16.6" r="1" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8"/></symbol>
+  <symbol id="i-coffee" viewBox="0 0 24 24">
+    <path d="M4.8 9.2h11.4v5.2a4.6 4.6 0 0 1-4.6 4.6H9.4a4.6 4.6 0 0 1-4.6-4.6z"/>
+    <path d="M16.2 10.6h1.7a2.3 2.3 0 0 1 0 4.6h-1.7"/>
+    <path d="M8.4 6.6c-.6-1 .6-1.7 0-2.7M12 6.6c-.6-1 .6-1.7 0-2.7"/>
+  </symbol>
+  <symbol id="i-food" viewBox="0 0 24 24">
+    <path d="M3.8 11.4h16.4a8.2 8.2 0 0 1-16.4 0z"/>
+    <path d="M7 19.4h10M6.2 7.2l11.6 4.2M18.4 7.2 6.8 11.4"/>
+  </symbol>
+  <symbol id="i-bus" viewBox="0 0 24 24">
+    <rect x="5" y="3.8" width="14" height="13.4" rx="3"/>
+    <path d="M5 10.6h14M8 17.2v2.6M16 17.2v2.6"/>
+    <circle cx="8.4" cy="14" r=".9" fill="currentColor" stroke="none"/>
+    <circle cx="15.6" cy="14" r=".9" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24">
+    <path d="M5.6 8h12.8l1 12.2H4.6z"/>
+    <path d="M9 8V6.4a3 3 0 0 1 6 0V8"/>
+  </symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24">
+    <path d="M3.4 9.6 12 4l8.6 5.6"/>
+    <path d="M6 10.4v6.8M10 10.4v6.8M14 10.4v6.8M18 10.4v6.8M3.4 20h17.2"/>
+  </symbol>
+  <symbol id="i-card" viewBox="0 0 24 24">
+    <rect x="2.6" y="5.2" width="18.8" height="13.6" rx="3.2"/>
+    <path d="M2.8 9.8h18.4"/>
+  </symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24">
+    <path d="M12 3.2v17.6M3.2 12h17.6M5.8 5.8l12.4 12.4M18.2 5.8 5.8 18.2"/>
+  </symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24">
+    <path d="M20.8 3.4 3.6 10.6l6.6 2.6M20.8 3.4 13.4 20.2l-3.2-7"/>
+  </symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 17 17 7M9.2 7H17v7.8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6 9.8 17.4 19 7.2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24">
+    <circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.6 15.6 20.6 20.6"/>
+  </symbol>
+</svg>
+
+<div class="stage">
+  <div class="phone" id="phone">
+
+    <!-- 状态栏 -->
+    <div class="statusbar">
+      <span class="sb-time">15:57</span>
+      <span class="sb-right">
+        <span class="signal"><i></i><i></i><i></i><i></i></span>
+        <svg class="wifi" viewBox="0 0 16 12" aria-hidden="true">
+          <path d="M1.4 4.1a9.6 9.6 0 0 1 13.2 0M3.9 6.8a6.1 6.1 0 0 1 8.2 0M6.5 9.4a2.7 2.7 0 0 1 3 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <circle cx="8" cy="10.7" r=".9" fill="currentColor"/>
+        </svg>
+        <span class="battery"><span class="battery-cell"><b></b></span><em>69</em></span>
+      </span>
+    </div>
+
+    <div class="views">
+
+      <!-- ==================== 概览 ==================== -->
+      <section class="screen" data-screen="overview">
+        <header class="page-head">
+          <div>
+            <p class="kicker">周三 · 今天</p>
+            <h1>12月9日</h1>
+          </div>
+          <div class="head-actions">
+            <button class="round-btn" type="button" aria-label="设置" data-toast="设置：原型里先留个入口">
+              <svg class="ico"><use href="#i-gear"/></svg>
+            </button>
+            <button class="round-btn round-btn--add" type="button" data-add aria-label="记一笔">
+              <svg class="ico"><use href="#i-plus"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <section class="card summary">
+          <div class="card-top">
+            <span class="label">12月支出</span>
+            <button class="text-btn" type="button" data-toast="支出明细：原型里先留个入口">明细</button>
+          </div>
+          <div class="big-row">
+            <div class="big-amount">¥6,280<span class="dec">.52</span></div>
+            <span class="count">49 笔</span>
+          </div>
+          <div class="income-line">
+            收入 <b class="pos">+¥18,600.00</b>
+            <span class="sep"></span>
+            结余 <b>¥12,319.48</b>
+          </div>
+          <div class="budget">
+            <div class="budget-head"><span>预算已用 52%</span><span>还剩 ¥5,719.48</span></div>
+            <div class="bar"><i style="width:52%"></i></div>
+          </div>
+        </section>
+
+        <button class="alert" type="button" data-screen="wallet">
+          <span class="alert-ico"><svg class="ico"><use href="#i-alert"/></svg></span>
+          <span class="alert-copy">
+            <b>2 张卡余额不足</b>
+            <small>缺口 ¥1,861.63 · 去钱包看看</small>
+          </span>
+          <svg class="ico chev"><use href="#i-chev"/></svg>
+        </button>
+
+        <div class="section-head">
+          <h2>随手记</h2>
+          <span class="hint">点一下，记一笔</span>
+        </div>
+        <div class="quick-row">
+          <button class="quick" type="button" data-amount="15.90" data-cat="咖啡">
+            <span class="q-icon q-icon--amber"><svg class="ico"><use href="#i-coffee"/></svg></span>
+            <span class="q-name">咖啡</span>
+            <span class="q-amt">¥15.90</span>
+          </button>
+          <button class="quick" type="button" data-amount="27.20" data-cat="餐饮">
+            <span class="q-icon q-icon--orange"><svg class="ico"><use href="#i-food"/></svg></span>
+            <span class="q-name">餐饮</span>
+            <span class="q-amt">¥27.20</span>
+          </button>
+          <button class="quick" type="button" data-amount="6.00" data-cat="交通">
+            <span class="q-icon q-icon--blue"><svg class="ico"><use href="#i-bus"/></svg></span>
+            <span class="q-name">交通</span>
+            <span class="q-amt">¥6.00</span>
+          </button>
+          <button class="quick" type="button" data-amount="" data-cat="购物">
+            <span class="q-icon q-icon--grey"><svg class="ico"><use href="#i-bag"/></svg></span>
+            <span class="q-name">购物</span>
+            <span class="q-amt">自定义</span>
+          </button>
+        </div>
+
+        <div class="section-head">
+          <h2>待扣账单</h2>
+          <span class="tag">明天 1 笔</span>
+        </div>
+        <section class="card card--list">
+          <div class="bill">
+            <span class="app app--claude"><svg class="ico"><use href="#i-spark"/></svg></span>
+            <div class="bill-copy"><b>Claude Max</b><small>12月10日 · 明天</small></div>
+            <div class="bill-amt"><b>¥834.31</b><small>$124.99</small></div>
+          </div>
+          <div class="bill">
+            <span class="app app--telegram"><svg class="ico"><use href="#i-plane"/></svg></span>
+            <div class="bill-copy"><b>Telegram Premium</b><small>12月12日 · 周六</small></div>
+            <div class="bill-amt"><b>¥33.31</b><small>$4.99</small></div>
+          </div>
+          <button class="card-foot" type="button" data-toast="18 个周期账单：原型里先留个入口">
+            <span>本月还要扣 <b>¥1,489.44</b></span>
+            <svg class="ico chev"><use href="#i-chev"/></svg>
+          </button>
+        </section>
+
+        <div class="section-head">
+          <h2>最近记账</h2>
+          <button class="text-btn" type="button" data-toast="全部流水：原型里先留个入口">全部</button>
+        </div>
+        <section class="card card--list">
+          <div class="tx">
+            <span class="tx-icon tx-icon--blue"><svg class="ico"><use href="#i-coffee"/></svg></span>
+            <div class="tx-copy"><b>瑞幸咖啡</b><small>今天 14:39 · 微信</small></div>
+            <b class="tx-amt">-¥12.90</b>
+          </div>
+          <div class="tx">
+            <span class="tx-icon tx-icon--orange"><svg class="ico"><use href="#i-food"/></svg></span>
+            <div class="tx-copy"><b>麦当劳</b><small>今天 12:31 · 支付宝</small></div>
+            <b class="tx-amt">-¥27.20</b>
+          </div>
+          <div class="tx">
+            <span class="tx-icon tx-icon--green"><svg class="ico"><use href="#i-bag"/></svg></span>
+            <div class="tx-copy"><b>便利店早餐</b><small>今天 07:45 · 微信</small></div>
+            <b class="tx-amt">-¥10.00</b>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== 日历 ==================== -->
+      <section class="screen" data-screen="calendar" hidden>
+        <header class="page-head">
+          <div>
+            <p class="kicker">2026年 · 49 笔</p>
+            <h1>12月</h1>
+          </div>
+          <div class="head-actions">
+            <div class="stepper">
+              <button type="button" aria-label="上个月" data-toast="上个月：原型里先留个入口">
+                <svg class="ico ico--flip"><use href="#i-chev"/></svg>
+              </button>
+              <button type="button" aria-label="下个月" data-toast="下个月：原型里先留个入口">
+                <svg class="ico"><use href="#i-chev"/></svg>
+              </button>
+            </div>
+            <button class="round-btn round-btn--add" type="button" data-add aria-label="记一笔">
+              <svg class="ico"><use href="#i-plus"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="cal-totals">
+          <span>支出 <b>¥6,280.52</b></span>
+          <span>收入 <b class="pos">¥18,600.00</b></span>
+        </div>
+
+        <section class="card cal-card">
+          <div class="weekdays">
+            <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+          </div>
+          <div class="days" id="days"></div>
+        </section>
+
+        <div class="day-head">
+          <b>12月9日 周三 · 今天</b>
+          <span>¥50.10</span>
+        </div>
+
+        <section class="card card--list">
+          <div class="tx">
+            <span class="tx-icon tx-icon--blue"><svg class="ico"><use href="#i-coffee"/></svg></span>
+            <div class="tx-copy"><b>瑞幸咖啡</b><small>14:39 · 微信 · 咖啡饮品</small></div>
+            <b class="tx-amt">-¥12.90</b>
+          </div>
+          <div class="tx">
+            <span class="tx-icon tx-icon--orange"><svg class="ico"><use href="#i-food"/></svg></span>
+            <div class="tx-copy"><b>麦当劳</b><small>12:31 · 支付宝 · 餐饮</small></div>
+            <b class="tx-amt">-¥27.20</b>
+          </div>
+          <div class="tx">
+            <span class="tx-icon tx-icon--green"><svg class="ico"><use href="#i-bag"/></svg></span>
+            <div class="tx-copy"><b>便利店早餐</b><small>07:45 · 微信 · 餐饮</small></div>
+            <b class="tx-amt">-¥10.00</b>
+          </div>
+        </section>
+
+        <div class="section-head">
+          <h2>明天</h2>
+          <span class="hint">1 笔待扣</span>
+        </div>
+
+        <section class="card card--list">
+          <div class="bill">
+            <span class="app app--claude"><svg class="ico"><use href="#i-spark"/></svg></span>
+            <div class="bill-copy"><b>Claude Max</b><small>12月10日 · 周四</small></div>
+            <div class="bill-amt"><b>¥834.31</b><small>$124.99</small></div>
+          </div>
+        </section>
+
+        <div class="hint-box">
+          <span class="hint-dot"></span>
+          <span>小圆点表示当天有周期账单要扣，点开可以看明细。</span>
+        </div>
+      </section>
+
+      <!-- ==================== 报告 ==================== -->
+      <section class="screen" data-screen="report" hidden>
+        <header class="page-head">
+          <div>
+            <p class="kicker">2026年</p>
+            <h1>报告</h1>
+          </div>
+          <div class="seg">
+            <button class="is-on" type="button">月</button>
+            <button type="button" data-toast="年度报告：原型里先留个入口">年</button>
+          </div>
+        </header>
+
+        <div class="month-nav">
+          <button type="button" aria-label="上个月" data-toast="上个月：原型里先留个入口">
+            <svg class="ico ico--flip"><use href="#i-chev"/></svg>
+          </button>
+          <b>12月</b>
+          <button type="button" aria-label="下个月" data-toast="下个月：原型里先留个入口">
+            <svg class="ico"><use href="#i-chev"/></svg>
+          </button>
+        </div>
+
+        <section class="card summary">
+          <div class="card-top">
+            <span class="label">12月支出</span>
+            <span class="delta"><svg class="ico"><use href="#i-up"/></svg>较上月 +¥356.90</span>
+          </div>
+          <div class="big-row">
+            <div class="big-amount">¥6,280<span class="dec">.52</span></div>
+          </div>
+          <div class="stat-grid">
+            <div><small>收入</small><b class="pos">¥18,600</b></div>
+            <div><small>结余</small><b>¥12,319.48</b></div>
+            <div><small>日均支出</small><b>¥697.84</b></div>
+          </div>
+          <div class="budget">
+            <div class="budget-head"><span>预算已用 52%</span><span>还剩 ¥5,719.48</span></div>
+            <div class="bar"><i style="width:52%"></i></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-top">
+            <h3>花在哪儿</h3>
+            <span class="hint">按分类</span>
+          </div>
+          <div class="cat-wrap">
+            <div class="donut"><div class="donut-hole"><b>67%</b><small>居住</small></div></div>
+            <div class="cat-list">
+              <div><i style="background:#C9CBD2"></i><span>居住</span><b>¥4,200.00</b></div>
+              <div><i style="background:#D99A5B"></i><span>餐饮</span><b>¥770.10</b></div>
+              <div><i style="background:#5B8DEF"></i><span>日用</span><b>¥618.70</b></div>
+              <div><i style="background:#3F434B"></i><span>其他</span><b>¥691.72</b></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-top">
+            <h3>近 6 个月</h3>
+            <div class="legend">
+              <span><i style="background:#8FB4E8"></i>支出</span>
+              <span><i style="background:#3A5478"></i>收入</span>
+            </div>
+          </div>
+          <div class="chart">
+            <div class="bar-col"><div class="bar-pair"><i class="exp" style="height:62%"></i><i class="inc" style="height:78%"></i></div><span>7月</span></div>
+            <div class="bar-col"><div class="bar-pair"><i class="exp" style="height:58%"></i><i class="inc" style="height:70%"></i></div><span>8月</span></div>
+            <div class="bar-col"><div class="bar-pair"><i class="exp" style="height:72%"></i><i class="inc" style="height:82%"></i></div><span>9月</span></div>
+            <div class="bar-col"><div class="bar-pair"><i class="exp" style="height:66%"></i><i class="inc" style="height:76%"></i></div><span>10月</span></div>
+            <div class="bar-col"><div class="bar-pair"><i class="exp" style="height:70%"></i><i class="inc" style="height:80%"></i></div><span>11月</span></div>
+            <div class="bar-col"><div class="bar-pair"><i class="exp" style="height:84%"></i><i class="inc" style="height:88%"></i></div><span>12月</span></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-top">
+            <h3>商户排行</h3>
+            <span class="hint">本月</span>
+          </div>
+          <div class="merchant">
+            <div class="merchant-row"><span class="m-name">房租</span><span class="m-count">1 次</span><b>¥4,200.00</b></div>
+            <div class="m-bar"><i style="width:100%"></i></div>
+            <div class="merchant-row"><span class="m-name">山姆会员店</span><span class="m-count">1 次</span><b>¥473.90</b></div>
+            <div class="m-bar"><i style="width:11%"></i></div>
+            <div class="merchant-row"><span class="m-name">海底捞</span><span class="m-count">1 次</span><b>¥245.80</b></div>
+            <div class="m-bar"><i style="width:6%"></i></div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== 钱包 ==================== -->
+      <section class="screen" data-screen="wallet" hidden>
+        <header class="page-head">
+          <div>
+            <p class="kicker">按人民币折算</p>
+            <h1>钱包</h1>
+          </div>
+          <div class="head-actions">
+            <button class="round-btn" type="button" aria-label="设置" data-toast="账户设置：原型里先留个入口">
+              <svg class="ico"><use href="#i-gear"/></svg>
+            </button>
+            <button class="round-btn round-btn--add" type="button" data-add aria-label="记一笔">
+              <svg class="ico"><use href="#i-plus"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <section class="card net">
+          <div class="card-top">
+            <span class="label">净资产</span>
+            <button class="text-btn" type="button" data-toast="资产构成：原型里先留个入口">构成</button>
+          </div>
+          <div class="big-amount">¥10,232<span class="dec">.00</span></div>
+          <div class="net-meta">6 个账户 · 2 张卡不足 · 缺口 ¥1,861.63</div>
+        </section>
+
+        <div class="section-head">
+          <h2>资产</h2>
+          <button class="text-btn" type="button" data-toast="账户管理：原型里先留个入口">管理</button>
+        </div>
+        <section class="card card--list">
+          <div class="acct">
+            <span class="acct-icon acct-icon--red"><svg class="ico"><use href="#i-bank"/></svg></span>
+            <div class="acct-copy"><b>招商银行</b><small>储蓄卡 · 3321</small></div>
+            <b class="acct-amt">¥12,480.20</b>
+          </div>
+          <div class="acct">
+            <span class="acct-icon acct-icon--blue">支</span>
+            <div class="acct-copy"><b>支付宝</b><small>余额</small></div>
+            <b class="acct-amt">¥1,240.50</b>
+          </div>
+          <div class="acct">
+            <span class="acct-icon acct-icon--green">微</span>
+            <div class="acct-copy"><b>微信</b><small>零钱</small></div>
+            <b class="acct-amt">¥860.00</b>
+          </div>
+          <div class="acct">
+            <span class="acct-icon acct-icon--violet"><svg class="ico"><use href="#i-card"/></svg></span>
+            <div class="acct-copy"><b>Plasma 卡</b><small>虚拟卡 · 0427 · $69.05</small></div>
+            <b class="acct-amt">¥491.30</b>
+          </div>
+        </section>
+
+        <div class="section-head">
+          <h2>信用与欠款</h2>
+          <span class="hint">共 ¥4,840.00</span>
+        </div>
+        <section class="card card--list">
+          <div class="acct">
+            <span class="acct-icon acct-icon--dark"><svg class="ico"><use href="#i-card"/></svg></span>
+            <div class="acct-copy"><b>工行信用卡</b><small>12月20日还款</small></div>
+            <b class="acct-amt acct-amt--debt">-¥3,200.00</b>
+          </div>
+          <div class="acct">
+            <span class="acct-icon acct-icon--blue">花</span>
+            <div class="acct-copy"><b>花呗</b><small>12月10日还 ¥820.00</small></div>
+            <b class="acct-amt acct-amt--debt">-¥1,640.00</b>
+          </div>
+        </section>
+
+        <div class="tip">
+          余额会随记账自动变化，对不上时用「调余额」改一下。信用卡显示欠款，不计入净资产。
+        </div>
+      </section>
+
+    </div>
+
+    <div class="scroll-fade"></div>
+
+    <!-- 底部导览：玻璃胶囊 + 独立搜索圆 -->
+    <div class="dock">
+      <nav class="bottom-nav" aria-label="主导航">
+        <button class="nav-item is-active" type="button" data-screen="overview">
+          <span class="nav-pill"><svg class="ico"><use href="#i-home"/></svg></span>
+          <span>概览</span>
+        </button>
+        <button class="nav-item" type="button" data-screen="calendar">
+          <span class="nav-pill"><svg class="ico"><use href="#i-cal"/></svg></span>
+          <span>日历</span>
+        </button>
+        <button class="nav-item" type="button" data-screen="report">
+          <span class="nav-pill"><svg class="ico"><use href="#i-chart"/></svg></span>
+          <span>报告</span>
+        </button>
+        <button class="nav-item" type="button" data-screen="wallet">
+          <span class="nav-pill"><svg class="ico"><use href="#i-wallet"/></svg></span>
+          <span>钱包</span>
+        </button>
+      </nav>
+      <button class="search-btn" id="searchBtn" type="button" aria-label="搜索">
+        <svg class="ico"><use href="#i-search"/></svg>
+      </button>
+    </div>
+    <div class="gesture"></div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <!-- 记一笔 -->
+    <div class="modal" id="modal" hidden>
+      <div class="modal-bg"></div>
+      <div class="sheet" role="dialog" aria-modal="true" aria-label="记一笔">
+        <div class="grabber"></div>
+        <div class="sheet-head">
+          <h2>记一笔</h2>
+          <button class="round-btn round-btn--sm" id="closeSheet" type="button" aria-label="关闭">
+            <svg class="ico"><use href="#i-close"/></svg>
+          </button>
+        </div>
+
+        <div class="amount-field">
+          <span>¥</span>
+          <input id="amount" inputmode="decimal" value="15.90" aria-label="金额">
+          <em>CNY</em>
+        </div>
+
+        <div class="field-label">分类</div>
+        <div class="chips" id="catChips">
+          <button class="chip is-on" type="button">餐饮</button>
+          <button class="chip" type="button">咖啡</button>
+          <button class="chip" type="button">交通</button>
+          <button class="chip" type="button">购物</button>
+          <button class="chip" type="button">居住</button>
+          <button class="chip" type="button">更多</button>
+        </div>
+
+        <div class="field-label">账户</div>
+        <div class="chips">
+          <button class="chip chip--acct is-on" type="button"><i class="c-dot c-dot--green"></i>微信</button>
+          <button class="chip chip--acct" type="button"><i class="c-dot c-dot--blue"></i>支付宝</button>
+          <button class="chip chip--acct" type="button"><i class="c-dot c-dot--red"></i>招商银行</button>
+        </div>
+
+        <div class="sheet-row"><span>日期</span><b>今天 · 12月9日</b></div>
+        <div class="sheet-row"><span>备注</span><input placeholder="添加备注（可选）" aria-label="备注"></div>
+
+        <button class="save-btn" id="saveBtn" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   简账 · Android 原型交互
+   ========================================================= */
+(() => {
+  const $  = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  /* ---------- 日历 ---------- */
+  const DAYS = {
+    1:  { amt:'325' },
+    2:  { amt:'98' },
+    3:  { amt:'92' },
+    4:  { amt:'76' },
+    5:  { amt:'99' },
+    6:  { amt:'1.1k' },
+    7:  { amt:'86' },
+    8:  { amt:'4.4k' },
+    9:  { amt:'50' },
+    10: { bill:true },
+    11: {},
+    12: { amt:'32' },
+    13: { amt:'18' },
+    14: { amt:'64' },
+    15: { amt:'120', bill:true },
+    16: { amt:'45' },
+    17: {},
+    18: {},
+    19: { amt:'38' },
+    20: {},
+    21: {},
+    22: { amt:'12' },
+    23: {},
+    24: {},
+    25: { bill:true },
+    26: {},
+    27: {},
+    28: {},
+    29: {},
+    30: {},
+    31: {}
+  };
+
+  const daysEl = $('#days');
+  if (daysEl) {
+    const cells = [{ d:null }];
+    for (let d = 1; d <= 31; d++) cells.push({ d });
+    while (cells.length % 7 !== 0) cells.push({ d:null });
+
+    cells.forEach(({ d }) => {
+      const cell = document.createElement('div');
+      cell.className = 'day';
+      if (d === null) {
+        cell.classList.add('day--empty');
+      } else {
+        const info = DAYS[d] || {};
+        cell.innerHTML = `<span>${d}</span>${info.amt ? `<em>${info.amt}</em>` : ''}`;
+        if (d === 9) cell.classList.add('day--today');
+        if (info.bill) cell.classList.add('day--bill');
+      }
+      daysEl.appendChild(cell);
+    });
+  }
+
+  /* ---------- 切屏 ---------- */
+  const screens = $$('.screen');
+  const navItems = $$('.nav-item');
+  let current = 'overview';
+
+  function showScreen(name) {
+    if (!['overview', 'calendar', 'report', 'wallet'].includes(name)) return;
+    current = name;
+    screens.forEach(s => { s.hidden = s.dataset.screen !== name; });
+    navItems.forEach(n => n.classList.toggle('is-active', n.dataset.screen === name));
+    const activeScreen = screens.find(s => s.dataset.screen === name);
+    if (activeScreen) activeScreen.scrollTop = 0;
+  }
+
+  $$('button[data-screen]').forEach(el => {
+    el.addEventListener('click', () => showScreen(el.dataset.screen));
+  });
+
+  /* ---------- toast ---------- */
+  const toastEl = $('#toast');
+  let toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+  $$('[data-toast]').forEach(el => {
+    el.addEventListener('click', () => toast(el.dataset.toast));
+  });
+
+  /* ---------- 记一笔 ---------- */
+  const modal   = $('#modal');
+  const amount  = $('#amount');
+  const catWrap = $('#catChips');
+
+  function selectIn(group, chip) {
+    $$('.chip', group).forEach(c => c.classList.remove('is-on'));
+    chip.classList.add('is-on');
+  }
+
+  function openSheet({ value = '', cat = '餐饮', instant = false } = {}) {
+    modal.hidden = false;
+    amount.value = value;
+    const chip = $$('.chip', catWrap).find(c => c.textContent.trim() === cat);
+    if (chip) selectIn(catWrap, chip);
+    if (instant) {
+      modal.classList.add('open');
+    } else {
+      requestAnimationFrame(() => requestAnimationFrame(() => modal.classList.add('open')));
+      setTimeout(() => amount.focus({ preventScroll:true }), 300);
+    }
+  }
+
+  function closeSheet() {
+    modal.classList.remove('open');
+    setTimeout(() => { modal.hidden = true; }, 300);
+  }
+
+  $$('[data-add]').forEach(el => el.addEventListener('click', () => openSheet()));
+  const searchBtn = $('#searchBtn');
+  if (searchBtn) searchBtn.addEventListener('click', () => toast('搜索：原型里先留个入口'));
+  $('#closeSheet').addEventListener('click', closeSheet);
+  modal.addEventListener('click', e => {
+    if (e.target === modal || e.target.classList.contains('modal-bg')) closeSheet();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !modal.hidden) closeSheet();
+  });
+
+  $$('.quick').forEach(btn => {
+    btn.addEventListener('click', () => {
+      openSheet({ value: btn.dataset.amount || '', cat: btn.dataset.cat || '餐饮' });
+    });
+  });
+
+  $$('.chips').forEach(group => {
+    $$('.chip', group).forEach(chip => {
+      chip.addEventListener('click', () => selectIn(group, chip));
+    });
+  });
+
+  $('#saveBtn').addEventListener('click', () => {
+    const v = parseFloat(amount.value);
+    if (!v || v <= 0) { toast('先输入一个金额'); return; }
+    const cat = ($('.chip.is-on', catWrap) || {}).textContent || '未分类';
+    closeSheet();
+    setTimeout(() => toast(`已记一笔 ¥${v.toFixed(2)} · ${cat.trim()}`), 240);
+  });
+
+  /* ---------- 截图模式 ---------- */
+  const q = new URLSearchParams(location.search);
+  if (q.has('shot')) {
+    document.documentElement.classList.add('shot');
+    if (q.get('shot') === 'record') {
+      showScreen('overview');
+      openSheet({ value:'15.90', cat:'咖啡', instant:true });
+    } else {
+      showScreen(q.get('shot'));
+    }
+  }
+})();
+
+</script>
+</body>
+</html>
