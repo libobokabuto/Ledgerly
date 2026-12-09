@@ -205,13 +205,13 @@ private fun DockItem(
     Column(
         modifier = modifier
             .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
+                .size(32.dp)
                 .clip(CircleShape)
                 .then(
                     if (selected) {
@@ -232,13 +232,15 @@ private fun DockItem(
                 imageVector = tab.icon,
                 contentDescription = tab.label,
                 tint = if (selected) BlueBright else Color(0xFF8B8E97),
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(19.dp)
             )
         }
         Spacer(Modifier.height(2.dp))
         Text(
             text = tab.label,
-            fontSize = 10.5.sp,
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
+            maxLines = 1,
             fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
             color = if (selected) BlueBright else Color(0xFF8B8E97)
         )
