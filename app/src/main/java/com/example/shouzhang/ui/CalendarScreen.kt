@@ -347,7 +347,6 @@ private fun DayTransactionRow(
 ) {
     val tx = item.transaction
     val title = tx.note.ifBlank { item.categoryName ?: "未分类" }
-    val tint = colorFromHex(item.categoryColor)
 
     Row(
         modifier = Modifier
@@ -356,10 +355,10 @@ private fun DayTransactionRow(
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AppTile(
-            icon = categoryIcon(item.categoryName),
-            tint = tint,
-            background = tint.copy(alpha = 0.14f)
+        TransactionIcon(
+            note = tx.note,
+            categoryName = item.categoryName,
+            colorHex = item.categoryColor
         )
         Spacer(Modifier.size(10.dp))
         Column(Modifier.weight(1f)) {

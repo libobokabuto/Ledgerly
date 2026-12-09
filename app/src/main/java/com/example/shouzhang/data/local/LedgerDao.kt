@@ -93,8 +93,20 @@ interface SubscriptionDao {
     @Query("SELECT * FROM subscriptions WHERE isActive = 1 ORDER BY nextDueEpochDay ASC")
     fun observeActive(): Flow<List<SubscriptionEntity>>
 
+    @Query("SELECT * FROM subscriptions ORDER BY isActive DESC, nextDueEpochDay ASC")
+    fun observeAll(): Flow<List<SubscriptionEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<SubscriptionEntity>)
+
+    @Query("SELECT * FROM subscriptions WHERE isActive = 1")
+    suspend fun getAllActive(): List<SubscriptionEntity>
+
+    @Insert
+    suspend fun insert(item: SubscriptionEntity): Long
+
+    @Delete
+    suspend fun delete(item: SubscriptionEntity)
 }
 
 @Dao

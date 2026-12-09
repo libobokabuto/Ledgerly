@@ -67,7 +67,8 @@ fun OverviewScreen(
     uiState: OverviewUiState,
     onAdd: () -> Unit,
     onToast: (String) -> Unit,
-    onTransactionClick: (TransactionWithDetails) -> Unit
+    onTransactionClick: (TransactionWithDetails) -> Unit,
+    onSettings: () -> Unit
 ) {
     val today = remember { LocalDate.now() }
 
@@ -82,7 +83,8 @@ fun OverviewScreen(
         OverviewHeader(
             today = today,
             onAdd = onAdd,
-            onToast = onToast
+            onToast = onToast,
+            onSettings = onSettings
         )
 
         Spacer(Modifier.height(16.dp))
@@ -139,7 +141,8 @@ fun OverviewScreen(
 private fun OverviewHeader(
     today: LocalDate,
     onAdd: () -> Unit,
-    onToast: (String) -> Unit
+    onToast: (String) -> Unit,
+    onSettings: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -160,7 +163,7 @@ private fun OverviewHeader(
             RoundIconButton(
                 icon = Icons.Outlined.Tune,
                 contentDescription = "设置",
-                onClick = { onToast("设置：下一步接入") }
+                onClick = onSettings
             )
             RoundIconButton(
                 icon = Icons.Outlined.Add,
@@ -561,8 +564,6 @@ private fun TransactionRow(
 ) {
     val tx = item.transaction
     val title = tx.note.ifBlank { item.categoryName ?: "未分类" }
-    val tint = colorFromHex(item.categoryColor)
-    val icon = categoryIcon(item.categoryName)
 
     Row(
         modifier = Modifier
@@ -571,10 +572,10 @@ private fun TransactionRow(
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AppTile(
-            icon = icon,
-            tint = tint,
-            background = tint.copy(alpha = 0.14f)
+        TransactionIcon(
+            note = tx.note,
+            categoryName = item.categoryName,
+            colorHex = item.categoryColor
         )
         Spacer(Modifier.size(10.dp))
         Column(Modifier.weight(1f)) {

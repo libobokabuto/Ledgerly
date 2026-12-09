@@ -1,5 +1,6 @@
 package com.example.shouzhang.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +51,7 @@ import kotlin.math.abs
 fun WalletScreen(
     onAdd: () -> Unit,
     onToast: (String) -> Unit,
+    onSettings: () -> Unit,
     viewModel: WalletViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -80,7 +83,7 @@ fun WalletScreen(
                 RoundIconButton(
                     icon = Icons.Outlined.Tune,
                     contentDescription = "设置",
-                    onClick = { onToast("账户设置：下一步接入") }
+                    onClick = onSettings
                 )
                 RoundIconButton(
                     icon = Icons.Outlined.Add,
@@ -251,6 +254,18 @@ private fun AccountRow(
 }
 @Composable
 private fun AccountTile(account: AccountEntity) {
+    val appIcon = rememberPackageIcon(accountPackage(account.name, account.type))
+    if (appIcon != null) {
+        Image(
+            bitmap = appIcon,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(11.dp))
+        )
+        return
+    }
     Box(
         modifier = Modifier
             .size(36.dp)

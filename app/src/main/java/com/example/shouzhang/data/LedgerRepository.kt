@@ -22,6 +22,7 @@ class LedgerRepository(private val db: LedgerDatabase) {
     val accounts = accountDao.observeAll()
     val categories = categoryDao.observeAll()
     val subscriptions = subscriptionDao.observeActive()
+    val allSubscriptions = subscriptionDao.observeAll()
 
     fun observeMonth(start: Long, end: Long) = transactionDao.observeBetween(start, end)
     fun observeDetailsBetween(start: Long, end: Long) =
@@ -218,5 +219,28 @@ class LedgerRepository(private val db: LedgerDatabase) {
                 )
             )
         }
+    }
+
+    suspend fun addSubscription(
+        name: String,
+        amountMinor: Long,
+        cycle: String,
+        nextDueEpochDay: Long
+    ) {
+        subscriptionDao.insert(
+            SubscriptionEntity(
+                name = name.trim(),
+                amountMinor = amountMinor,
+                accountId = 4,
+                categoryId = 7,
+                cycle = cycle,
+                anchorEpochDay = nextDueEpochDay,
+                nextDueEpochDay = nextDueEpochDay
+            )
+        )
+    }
+
+    suspend fun deleteSubscription(item: SubscriptionEntity) {
+        subscriptionDao.delete(item)
     }
 }

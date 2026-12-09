@@ -68,6 +68,8 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     var showRecord by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<TransactionWithDetails?>(null) }
     var detailItem by remember { mutableStateOf<TransactionWithDetails?>(null) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showSubscriptions by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val openNewRecord: () -> Unit = {
         editingItem = null
@@ -78,6 +80,20 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     val categories by ledgerViewModel.categories.collectAsStateWithLifecycle()
     val accounts by ledgerViewModel.accounts.collectAsStateWithLifecycle()
 
+    if (showSettings) {
+        if (showSubscriptions) {
+            SubscriptionScreen(
+                onBack = { showSubscriptions = false },
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+            )
+        } else {
+            SettingsScreen(
+                onBack = { showSettings = false },
+                onOpenSubscriptions = { showSubscriptions = true },
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+            )
+        }
+    } else {
     Box(
         Modifier
             .fillMaxSize()
@@ -88,7 +104,11 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 uiState = uiState,
                 onAdd = openNewRecord,
                 onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() },
-                onTransactionClick = { detailItem = it }
+                onTransactionClick = { detailItem = it },
+                onSettings = {
+                    showSubscriptions = false
+                    showSettings = true
+                }
             )
 
             AppTab.Calendar -> CalendarScreen(
@@ -103,7 +123,11 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
 
             AppTab.Wallet -> WalletScreen(
                 onAdd = openNewRecord,
-                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() },
+                onSettings = {
+                    showSubscriptions = false
+                    showSettings = true
+                }
             )
         }
 
@@ -184,6 +208,7 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 Toast.makeText(context, "已删除", Toast.LENGTH_SHORT).show()
             }
         )
+    }
     }
 }
 
