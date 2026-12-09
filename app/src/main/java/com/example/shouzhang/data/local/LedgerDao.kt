@@ -25,6 +25,15 @@ interface AccountDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<AccountEntity>)
 
+    @Insert
+    suspend fun insert(item: AccountEntity): Long
+
+    @Update
+    suspend fun update(item: AccountEntity)
+
+    @Query("SELECT COUNT(*) FROM transactions WHERE accountId = :accountId")
+    suspend fun transactionCount(accountId: Long): Int
+
     @Query("DELETE FROM accounts")
     suspend fun deleteAll()
 }

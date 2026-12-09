@@ -117,14 +117,15 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun addExpense(
+    fun addTransaction(
+        type: String,
         amountMinor: Long,
         categoryId: Long,
         accountId: Long,
         note: String
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.addExpense(amountMinor, categoryId, accountId, note)
+            repository.addTransaction(type, amountMinor, categoryId, accountId, note)
         }
     }
 
@@ -134,15 +135,16 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun updateExpense(
+    fun updateTransaction(
         id: Long,
+        type: String,
         amountMinor: Long,
         categoryId: Long,
         accountId: Long,
         note: String
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.updateExpense(id, amountMinor, categoryId, accountId, note)
+            repository.updateTransaction(id, type, amountMinor, categoryId, accountId, note)
         }
     }
 

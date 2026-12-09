@@ -31,7 +31,8 @@ class LedgerRepository(private val db: LedgerDatabase) {
     fun observeRecent(limit: Int) = transactionDao.observeRecent(limit)
     fun observeBudget(month: String) = budgetDao.observeForMonth(month)
 
-    suspend fun addExpense(
+    suspend fun addTransaction(
+        type: String,
         amountMinor: Long,
         categoryId: Long,
         accountId: Long,
@@ -40,7 +41,7 @@ class LedgerRepository(private val db: LedgerDatabase) {
         db.withTransaction {
             transactionDao.insert(
                 TransactionEntity(
-                    type = "EXPENSE",
+                    type = type,
                     amountMinor = amountMinor,
                     currency = "CNY",
                     fxRate = 1.0,
@@ -51,7 +52,8 @@ class LedgerRepository(private val db: LedgerDatabase) {
                     occurredAt = System.currentTimeMillis()
                 )
             )
-            accountDao.adjustBalance(accountId, -amountMinor)
+            val delta = if (type == "INCOME") amountMinor else -amountMinor
+            accountDao.adjustBalance(accountId, delta)
         }
     }
 
@@ -66,8 +68,9 @@ class LedgerRepository(private val db: LedgerDatabase) {
         }
     }
 
-    suspend fun updateExpense(
+    suspend fun updateTransaction(
         id: Long,
+        type: String,
         amountMinor: Long,
         categoryId: Long,
         accountId: Long,
@@ -75,15 +78,17 @@ class LedgerRepository(private val db: LedgerDatabase) {
     ) {
         db.withTransaction {
             val old = transactionDao.getById(id) ?: return@withTransaction
-            if (old.type != "EXPENSE") return@withTransaction
 
             if (old.affectsBalance) {
-                accountDao.adjustBalance(old.accountId, old.amountBaseMinor)
-                accountDao.adjustBalance(accountId, -amountMinor)
+                val revert = if (old.type == "INCOME") -old.amountBaseMinor else old.amountBaseMinor
+                accountDao.adjustBalance(old.accountId, revert)
+                val apply = if (type == "INCOME") amountMinor else -amountMinor
+                accountDao.adjustBalance(accountId, apply)
             }
 
             transactionDao.update(
                 old.copy(
+                    type = type,
                     amountMinor = amountMinor,
                     amountBaseMinor = amountMinor,
                     categoryId = categoryId,
@@ -281,4 +286,30 @@ class LedgerRepository(private val db: LedgerDatabase) {
             )
         }
     }
+
+    suspend fun addAccount(
+        name: String,
+        type: String,
+        balanceMinor: Long,
+        colorHex: String
+    ) {
+        accountDao.insert(
+            AccountEntity(
+                name = name.trim(),
+                type = type,
+                balanceMinor = balanceMinor,
+                colorHex = colorHex
+            )
+        )
+    }
+
+    suspend fun updateAccount(item: AccountEntity) {
+        accountDao.update(item)
+    }
+
+    suspend fun archiveAccount(item: AccountEntity) {
+        accountDao.update(item.copy(isArchived = true))
+    }
+
+    suspend fun accountTransactionCount(id: Long): Int = accountDao.transactionCount(id)
 }

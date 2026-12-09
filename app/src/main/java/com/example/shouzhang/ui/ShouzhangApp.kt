@@ -72,6 +72,7 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     var showSubscriptions by remember { mutableStateOf(false) }
     var showData by remember { mutableStateOf(false) }
     var showTransactions by remember { mutableStateOf(false) }
+    var showAccounts by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val openNewRecord: () -> Unit = {
         editingItem = null
@@ -85,6 +86,11 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     if (showSubscriptions) {
         SubscriptionScreen(
             onBack = { showSubscriptions = false },
+            onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+        )
+    } else if (showAccounts) {
+        AccountScreen(
+            onBack = { showAccounts = false },
             onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
         )
     } else if (showSettings) {
@@ -166,7 +172,14 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 onSettings = {
                     showSubscriptions = false
                     showData = false
+                    showAccounts = false
                     showSettings = true
+                },
+                onManageAccounts = {
+                    showSettings = false
+                    showSubscriptions = false
+                    showData = false
+                    showAccounts = true
                 }
             )
         }
@@ -208,11 +221,12 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 showRecord = false
                 editingItem = null
             },
-            onSave = { amountMinor, categoryId, accountId, note ->
+            onSave = { type, amountMinor, categoryId, accountId, note ->
                 val editing = editingItem
                 if (editing != null) {
-                    ledgerViewModel.updateExpense(
+                    ledgerViewModel.updateTransaction(
                         editing.transaction.id,
+                        type,
                         amountMinor,
                         categoryId,
                         accountId,
@@ -220,10 +234,11 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                     )
                     Toast.makeText(context, "已保存修改", Toast.LENGTH_SHORT).show()
                 } else {
-                    ledgerViewModel.addExpense(amountMinor, categoryId, accountId, note)
+                    ledgerViewModel.addTransaction(type, amountMinor, categoryId, accountId, note)
                     Toast.makeText(
                         context,
-                        "已记一笔 ${formatMoney(amountMinor)}",
+                        if (type == "INCOME") "已记收入 ${formatMoney(amountMinor)}"
+                        else "已记一笔 ${formatMoney(amountMinor)}",
                         Toast.LENGTH_SHORT
                     ).show()
                 }

@@ -17,6 +17,8 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - [x] 新建 Compose 工程，真机跑通
 - [x] 概览页：月度收支、预算、账户欠款、随手记、待扣账单、最近记账
 - [x] 记一笔弹层：金额、分类、账户、日期、备注
+- [x] 收入：支出 / 收入切换，收入增加账户余额
+- [x] 账户管理：新增、改名、改类型、改余额、颜色、归档
 - [x] 深色主题 + 玻璃导览 + 独立搜索圆
 - [x] Room 数据层：账户 / 分类 / 流水 / 订阅 / 预算
 - [x] 记一笔真正入库，月合计和最近记账实时更新
@@ -48,6 +50,10 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 ![全部流水](screenshots/phone-transactions.png)
 
+![收入](screenshots/phone-record-income2.png)
+
+![账户管理](screenshots/phone-account-management.png)
+
 ![设置](screenshots/phone-settings.png)
 
 ![数据 / 重新开始](screenshots/phone-data.png)
@@ -65,11 +71,13 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - Room + KSP，数据库 `ledger.db`，版本 2（`affectsBalance` 迁移）
 - 金额用 `Long` 存分；`currency / fxRate / amountBaseMinor` 字段已留，界面先只做人民币
 - 首次启动 seed：6 个账户、7 个分类、7 笔流水、2 个订阅、当月预算
-- 新增支出会同步扣减对应账户余额；删除或编辑会按差额回退
+- 新增支出会同步扣减账户余额，收入会增加余额；删除或编辑会按差额回退
+- 账户余额可直接编辑（不生成流水），信用卡欠款填负数；账户可归档
 - `transactions.affectsBalance` 区分种子历史记录和新增记录：删种子不改余额，删新增会退款
 - WorkManager 每日 09:00 检查今天/明天到期的订阅，通知权限在设置页申请
 - 清空账本会删除流水/订阅/预算，保留分类，换成现金/支付宝/微信/银行卡 4 个零余额账户
 - 全部流水页支持按商户、分类、账户搜索
+- 收入分类目前只有“工资”，后续补奖金 / 退款 / 其他收入
 - 账户和流水图标通过 PackageManager 读取已安装 App；未安装时回退分类图标
 - `app/schemas/` 已导出，后续加字段时按 Room 迁移写
 - AGP 9 + KSP 需要在 `gradle.properties` 打开 `android.disallowKotlinSourceSets=false`

@@ -52,6 +52,7 @@ fun WalletScreen(
     onAdd: () -> Unit,
     onToast: (String) -> Unit,
     onSettings: () -> Unit,
+    onManageAccounts: () -> Unit,
     viewModel: WalletViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -98,7 +99,11 @@ fun WalletScreen(
         NetCard(state)
 
         Spacer(Modifier.height(18.dp))
-        SectionHeader(title = "资产")
+        SectionHeader(
+            title = "资产",
+            action = "管理",
+            onAction = onManageAccounts
+        )
         Spacer(Modifier.height(8.dp))
         AccountList(state.assets, isDebt = false, onToast = onToast)
 
@@ -227,7 +232,7 @@ private fun AccountRow(
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AccountTile(account)
+        AccountAppIcon(account)
         Spacer(Modifier.size(10.dp))
         Column(Modifier.weight(1f)) {
             Text(account.name, fontSize = 13.sp, color = Ink)
@@ -244,39 +249,5 @@ private fun AccountRow(
             fontWeight = FontWeight.SemiBold,
             color = if (isDebt || account.balanceMinor < 0) Red else Ink
         )
-    }
-}
-@Composable
-private fun AccountTile(account: AccountEntity) {
-    val appIcon = rememberPackageIcon(accountPackage(account.name, account.type))
-    if (appIcon != null) {
-        Image(
-            bitmap = appIcon,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(11.dp))
-        )
-        return
-    }
-    Box(
-        modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(11.dp))
-            .background(colorFromHex(account.colorHex)),
-        contentAlignment = Alignment.Center
-    ) {
-        when {
-            account.name.contains("花呗") -> Text("花", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            account.type == "ALIPAY" -> Text("支", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            account.type == "WECHAT" -> Text("微", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            else -> Icon(
-                imageVector = accountIcon(account.type),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(19.dp)
-            )
-        }
     }
 }

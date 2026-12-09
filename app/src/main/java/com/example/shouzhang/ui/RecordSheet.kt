@@ -54,6 +54,7 @@ import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
+import com.example.shouzhang.ui.theme.Positive
 import java.time.LocalDate
 import java.util.Locale
 
@@ -64,14 +65,17 @@ fun RecordSheet(
     accounts: List<AccountEntity>,
     editing: TransactionWithDetails? = null,
     onDismiss: () -> Unit,
-    onSave: (amountMinor: Long, categoryId: Long, accountId: Long, note: String) -> Unit
+    onSave: (type: String, amountMinor: Long, categoryId: Long, accountId: Long, note: String) -> Unit
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val expenseCategories = remember(categories) {
-        categories.filter { it.type == "EXPENSE" }
-    }
     val editingTx = editing?.transaction
+    var selectedType by remember(editing) {
+        mutableStateOf(editingTx?.type ?: "EXPENSE")
+    }
+    val availableCategories = remember(categories, selectedType) {
+        categories.filter { it.type == selectedType }
+    }
 
     var amount by remember(editing) {
         mutableStateOf(
@@ -82,10 +86,15 @@ fun RecordSheet(
     var accountId by remember(editing) { mutableStateOf(editingTx?.accountId) }
     var note by remember(editing) { mutableStateOf(editingTx?.note ?: "") }
 
-    LaunchedEffect(expenseCategories) {
-        if (categoryId == null) {
-            categoryId = expenseCategories.firstOrNull { it.name == "咖啡" }?.id
-                ?: expenseCategories.firstOrNull()?.id
+    LaunchedEffect(availableCategories, selectedType) {
+        if (categoryId == null || availableCategories.none { it.id == categoryId }) {
+            categoryId = if (selectedType == "EXPENSE") {
+                availableCategories.firstOrNull { it.name == "咖啡" }?.id
+                    ?: availableCategories.firstOrNull()?.id
+            } else {
+                availableCategories.firstOrNull { it.name == "工资" }?.id
+                    ?: availableCategories.firstOrNull()?.id
+            }
         }
     }
     LaunchedEffect(accounts) {
@@ -135,6 +144,26 @@ fun RecordSheet(
                     icon = Icons.Outlined.Close,
                     contentDescription = "关闭",
                     onClick = onDismiss
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                SheetChip(
+                    label = "支出",
+                    selected = selectedType == "EXPENSE",
+                    onClick = {
+                        selectedType = "EXPENSE"
+                        categoryId = null
+                    }
+                )
+                SheetChip(
+                    label = "收入",
+                    selected = selectedType == "INCOME",
+                    onClick = {
+                        selectedType = "INCOME"
+                        categoryId = null
+                    }
                 )
             }
 
@@ -188,10 +217,10 @@ fun RecordSheet(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                if (expenseCategories.isEmpty()) {
+                if (availableCategories.isEmpty()) {
                     Text("分类加载中…", fontSize = 11.sp, color = Faint)
                 } else {
-                    expenseCategories.forEach { category ->
+                    availableCategories.forEach { category ->
                         SheetChip(
                             label = category.name,
                             selected = categoryId == category.id
@@ -279,7 +308,7 @@ fun RecordSheet(
                         }
 
                         else -> {
-                            onSave(minor, catId, accId, note)
+                            onSave(selectedType, minor, catId, accId, note)
                             onDismiss()
                         }
                     }
