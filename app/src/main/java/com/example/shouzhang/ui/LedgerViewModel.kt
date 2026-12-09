@@ -123,10 +123,11 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         amountMinor: Long,
         categoryId: Long,
         accountId: Long,
-        note: String
+        note: String,
+        merchant: String = ""
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.addTransaction(type, amountMinor, categoryId, accountId, note)
+            repository.addTransaction(type, amountMinor, categoryId, accountId, note, merchant)
         }
     }
 
@@ -142,10 +143,11 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         amountMinor: Long,
         categoryId: Long,
         accountId: Long,
-        note: String
+        note: String,
+        merchant: String = ""
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.updateTransaction(id, type, amountMinor, categoryId, accountId, note)
+            repository.updateTransaction(id, type, amountMinor, categoryId, accountId, note, merchant)
         }
     }
 

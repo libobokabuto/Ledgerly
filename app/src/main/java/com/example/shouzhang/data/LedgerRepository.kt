@@ -58,7 +58,8 @@ class LedgerRepository(private val db: LedgerDatabase) {
         amountMinor: Long,
         categoryId: Long,
         accountId: Long,
-        note: String
+        note: String,
+        merchant: String = ""
     ) {
         db.withTransaction {
             transactionDao.insert(
@@ -96,7 +97,8 @@ class LedgerRepository(private val db: LedgerDatabase) {
         amountMinor: Long,
         categoryId: Long,
         accountId: Long,
-        note: String
+        note: String,
+        merchant: String = ""
     ) {
         db.withTransaction {
             val old = transactionDao.getById(id) ?: return@withTransaction
@@ -115,7 +117,8 @@ class LedgerRepository(private val db: LedgerDatabase) {
                     amountBaseMinor = amountMinor,
                     categoryId = categoryId,
                     accountId = accountId,
-                    note = note.trim()
+                    note = note.trim(),
+                    merchant = merchant.trim().ifBlank { null }
                 )
             )
         }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,7 +66,7 @@ fun RecordSheet(
     accounts: List<AccountEntity>,
     editing: TransactionWithDetails? = null,
     onDismiss: () -> Unit,
-    onSave: (type: String, amountMinor: Long, categoryId: Long, accountId: Long, note: String) -> Unit
+    onSave: (type: String, amountMinor: Long, categoryId: Long, accountId: Long, note: String, merchant: String) -> Unit
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -85,6 +86,7 @@ fun RecordSheet(
     var categoryId by remember(editing) { mutableStateOf(editingTx?.categoryId) }
     var accountId by remember(editing) { mutableStateOf(editingTx?.accountId) }
     var note by remember(editing) { mutableStateOf(editingTx?.note ?: "") }
+    var merchant by remember(editing) { mutableStateOf(editingTx?.merchant ?: "") }
 
     LaunchedEffect(availableCategories, selectedType) {
         if (categoryId == null || availableCategories.none { it.id == categoryId }) {
@@ -99,7 +101,7 @@ fun RecordSheet(
     }
     LaunchedEffect(accounts) {
         if (accountId == null) {
-            accountId = accounts.firstOrNull { it.name == "微信" }?.id
+            accountId = accounts.maxByOrNull { it.balanceMinor }?.id
                 ?: accounts.firstOrNull()?.id
         }
     }
@@ -125,6 +127,7 @@ fun RecordSheet(
         Column(
             Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 20.dp)
@@ -230,7 +233,39 @@ fun RecordSheet(
             }
 
             Spacer(Modifier.height(14.dp))
-            Text("账户", fontSize = 11.sp, color = Muted)
+            Text(
+                if (selectedType == "EXPENSE") "消费来源" else "收入来源",
+                fontSize = 11.sp,
+                color = Muted
+            )
+            Spacer(Modifier.height(7.dp))
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                val sourceOptions = listOf("支付宝", "微信", "美团", "京东", "淘宝", "滴滴", "星巴克", "其他")
+                SheetChip(
+                    label = "不限",
+                    selected = merchant.isBlank(),
+                    onClick = { merchant = "" }
+                )
+                sourceOptions.forEach { source ->
+                    SheetChip(
+                        label = source,
+                        selected = merchant == source,
+                        onClick = {
+                            merchant = if (merchant == source) "" else source
+                        }
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Text(
+                if (selectedType == "EXPENSE") "付款账户" else "入账账户",
+                fontSize = 11.sp,
+                color = Muted
+            )
             Spacer(Modifier.height(7.dp))
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -242,11 +277,25 @@ fun RecordSheet(
                     accounts.forEach { account ->
                         AccountChip(
                             label = account.name,
+                            balanceLabel = formatBalance(account.balanceMinor),
                             dotColor = colorFromHex(account.colorHex),
                             selected = accountId == account.id
                         ) { accountId = account.id }
                     }
                 }
+            }
+
+            val chosenAccount = accounts.firstOrNull { it.id == accountId }
+            val enteredMinor = parseMoneyToMinor(amount)
+            if (selectedType == "EXPENSE" && chosenAccount != null &&
+                enteredMinor != null && enteredMinor > chosenAccount.balanceMinor
+            ) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "这个账户余额不足，保存后会变成负数",
+                    fontSize = 10.5.sp,
+                    color = Color(0xFFD99A5B)
+                )
             }
 
             Spacer(Modifier.height(14.dp))
@@ -308,7 +357,7 @@ fun RecordSheet(
                         }
 
                         else -> {
-                            onSave(selectedType, minor, catId, accId, note)
+                            onSave(selectedType, minor, catId, accId, note, merchant.trim())
                             onDismiss()
                         }
                     }
@@ -353,12 +402,14 @@ private fun SheetChip(label: String, selected: Boolean, onClick: () -> Unit) {
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) Color(0xFF0B0B0D) else Color(0xFFC4C6CD)
         )
+
     }
 }
 
 @Composable
 private fun AccountChip(
     label: String,
+    balanceLabel: String,
     dotColor: Color,
     selected: Boolean,
     onClick: () -> Unit
@@ -389,6 +440,12 @@ private fun AccountChip(
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) Color(0xFF0B0B0D) else Color(0xFFC4C6CD)
+        )
+        Spacer(Modifier.size(4.dp))
+        Text(
+            text = balanceLabel,
+            fontSize = 9.5.sp,
+            color = if (selected) Color(0xFF0B0B0D).copy(alpha = 0.55f) else Color(0xFF777A83)
         )
     }
 }

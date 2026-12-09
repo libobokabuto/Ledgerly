@@ -2,10 +2,13 @@ package com.example.shouzhang.data
 
 import android.content.Context
 import android.net.Uri
+import android.util.Xml
 import com.example.shouzhang.data.local.CategoryEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.lingala.zip4j.ZipFile
+import org.xmlpull.v1.XmlPullParser
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -15,6 +18,9 @@ import java.security.MessageDigest
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.LocalDate
+import kotlin.math.floor
+import kotlin.math.roundToLong
 
 enum class BillSource(val label: String, val accountKeyword: String) {
     ALIPAY("支付宝", "支付宝"),
@@ -65,15 +71,15 @@ object BillImporter {
     ): ParsedBill = withContext(Dispatchers.IO) {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             ?: throw BillImportException("无法读取文件")
-        val csvBytes = if (isZip(bytes)) extractCsv(context, bytes, password) else bytes
-        val text = decodeText(csvBytes)
-        parseText(text, source, categories, existingHashes)
+        val rows = readRows(context, bytes, password)
+        parseRows(rows, source, categories, existingHashes)
     }
 
     private fun isZip(bytes: ByteArray): Boolean =
         bytes.size >= 4 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
 
-    private fun extractCsv(context: Context, bytes: ByteArray, password: String): ByteArray {
+    private fun readRows(context: Context, bytes: ByteArray, password: String): List<List<String>> {
+        if (!isZip(bytes)) return parseCsv(decodeText(bytes))
         val temp = File.createTempFile("bill-import", ".zip", context.cacheDir)
         return try {
             temp.writeBytes(bytes)
@@ -84,10 +90,17 @@ object BillImporter {
                 }
                 zip.setPassword(password.toCharArray())
             }
-            val csv = zip.fileHeaders.firstOrNull {
-                !it.isDirectory && it.fileName.endsWith(".csv", ignoreCase = true)
-            } ?: throw BillImportException("压缩包里没有 CSV 文件")
-            zip.getInputStream(csv).use { it.readBytes() }
+            val headers = zip.fileHeaders.filter { !it.isDirectory }
+            if (headers.any {
+                    it.fileName == "xl/workbook.xml" || it.fileName.startsWith("xl/worksheets/")
+                }
+            ) {
+                parseXlsx(zip)
+            } else {
+                val csv = headers.firstOrNull { it.fileName.endsWith(".csv", ignoreCase = true) }
+                    ?: throw BillImportException("压缩包里没有 CSV 或 XLSX 文件")
+                parseCsv(decodeText(zip.getInputStream(csv).use { it.readBytes() }))
+            }
         } catch (e: BillImportException) {
             throw e
         } catch (e: Exception) {
@@ -97,10 +110,104 @@ object BillImporter {
             ) {
                 throw BillImportException("压缩包密码不正确")
             }
-            throw BillImportException("解压失败：${message.ifBlank { "文件格式不正确" }}")
+            throw BillImportException("读取失败：${message.ifBlank { "文件格式不正确" }}")
         } finally {
             temp.delete()
         }
+    }
+
+    private fun parseXlsx(zip: ZipFile): List<List<String>> {
+        val headers = zip.fileHeaders.filter { !it.isDirectory }
+        val sharedStrings = headers.firstOrNull { it.fileName == "xl/sharedStrings.xml" }
+            ?.let { parseSharedStrings(zip.getInputStream(it).use { input -> input.readBytes() }) }
+            ?: emptyList()
+        val sheet = headers.firstOrNull {
+            it.fileName.startsWith("xl/worksheets/") && it.fileName.endsWith(".xml")
+        } ?: throw BillImportException("Excel 里没有工作表")
+        return parseSheet(zip.getInputStream(sheet).use { input -> input.readBytes() }, sharedStrings)
+    }
+
+    private fun parseSharedStrings(bytes: ByteArray): List<String> {
+        val parser = Xml.newPullParser()
+        parser.setInput(ByteArrayInputStream(bytes), "UTF-8")
+        val result = mutableListOf<String>()
+        var current: StringBuilder? = null
+        var event = parser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            when {
+                event == XmlPullParser.START_TAG && parser.name == "si" -> current = StringBuilder()
+                event == XmlPullParser.START_TAG && parser.name == "t" -> {
+                    current?.append(parser.nextText())
+                }
+                event == XmlPullParser.END_TAG && parser.name == "si" -> {
+                    result += current?.toString().orEmpty()
+                    current = null
+                }
+            }
+            event = parser.next()
+        }
+        return result
+    }
+
+    private fun parseSheet(bytes: ByteArray, sharedStrings: List<String>): List<List<String>> {
+        val parser = Xml.newPullParser()
+        parser.setInput(ByteArrayInputStream(bytes), "UTF-8")
+        val rows = mutableListOf<List<String>>()
+        var row: MutableList<String>? = null
+        var cellRef = ""
+        var cellType = ""
+        var cellText = ""
+        var inCell = false
+        var event = parser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            when (event) {
+                XmlPullParser.START_TAG -> when (parser.name) {
+                    "row" -> row = mutableListOf()
+                    "c" -> {
+                        inCell = true
+                        cellRef = parser.getAttributeValue(null, "r").orEmpty()
+                        cellType = parser.getAttributeValue(null, "t").orEmpty()
+                        cellText = ""
+                    }
+                    "v" -> if (inCell) cellText = parser.nextText()
+                    "t" -> if (inCell && cellType == "inlineStr") {
+                        cellText += parser.nextText()
+                    }
+                }
+                XmlPullParser.END_TAG -> when (parser.name) {
+                    "c" -> {
+                        val targetRow = row
+                        if (targetRow != null) {
+                            val column = if (cellRef.isBlank()) targetRow.size else columnIndex(cellRef)
+                            while (targetRow.size <= column) targetRow.add("")
+                            targetRow[column] = when (cellType) {
+                                "s" -> sharedStrings.getOrNull(cellText.toIntOrNull() ?: -1).orEmpty()
+                                "b" -> if (cellText == "1") "TRUE" else "FALSE"
+                                else -> cellText
+                            }
+                        }
+                        inCell = false
+                    }
+                    "row" -> {
+                        row?.let {
+                            while (it.isNotEmpty() && it.last().isBlank()) it.removeAt(it.lastIndex)
+                            rows += it.toList()
+                        }
+                        row = null
+                    }
+                }
+            }
+            event = parser.next()
+        }
+        return rows
+    }
+
+    private fun columnIndex(ref: String): Int {
+        var index = 0
+        for (c in ref.takeWhile { it.isLetter() }.uppercase()) {
+            index = index * 26 + (c - 'A' + 1)
+        }
+        return (index - 1).coerceAtLeast(0)
     }
 
     private fun decodeText(bytes: ByteArray): String {
@@ -119,13 +226,12 @@ object BillImporter {
         }
     }
 
-    private fun parseText(
-        text: String,
+    private fun parseRows(
+        rows: List<List<String>>,
         source: BillSource,
         categories: List<CategoryEntity>,
         existingHashes: Set<String>
     ): ParsedBill {
-        val rows = parseCsv(text)
         val headerIndex = rows.indexOfFirst { row ->
             val joined = row.joinToString("|")
             (joined.contains("交易时间") || joined.contains("交易创建时间") || joined.contains("付款时间")) &&
@@ -133,7 +239,7 @@ object BillImporter {
                 joined.contains("金额")
         }
         if (headerIndex < 0) {
-            throw BillImportException("没找到账单表头，请确认是支付宝/微信导出的 CSV")
+            throw BillImportException("没找到账单表头，请确认是支付宝/微信导出的 CSV / XLSX")
         }
         val header = rows[headerIndex].map { it.trim().removePrefix("\uFEFF") }
         fun index(vararg keys: String): Int = header.indexOfFirst { h ->
@@ -302,6 +408,7 @@ object BillImporter {
 
     private fun parseTime(raw: String): Long? {
         val cleaned = raw.trim()
+            .replace(",", "")
             .replace("年", "-")
             .replace("月", "-")
             .replace("日", " ")
@@ -316,8 +423,20 @@ object BillImporter {
                 return parsed.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
             }
         }
+        val serial = cleaned.toDoubleOrNull()
+        if (serial != null && serial > 20000 && serial < 100000) {
+            val days = floor(serial).toLong()
+            val seconds = ((serial - days) * 86400).roundToLong()
+            return LocalDate.of(1899, 12, 30)
+                .plusDays(days)
+                .atStartOfDay()
+                .plusSeconds(seconds)
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+        }
         val dateOnly = runCatching {
-            java.time.LocalDate.parse(cleaned, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+            LocalDate.parse(cleaned, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
         }.getOrNull()
         return dateOnly?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
     }

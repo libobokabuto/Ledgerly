@@ -111,6 +111,9 @@ fun TransactionDetailSheet(
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             DetailRow("分类", item.categoryName ?: "未分类")
             DetailRow("账户", item.accountName ?: "未选账户")
+            if (!tx.merchant.isNullOrBlank()) {
+                DetailRow("来源", tx.merchant)
+            }
             DetailRow("时间", dateTimeLabel(tx.occurredAt))
             DetailRow("备注", tx.note.ifBlank { "无" })
 

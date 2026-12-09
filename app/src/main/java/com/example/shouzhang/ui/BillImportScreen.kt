@@ -156,9 +156,9 @@ fun BillImportScreen(
             Spacer(Modifier.height(6.dp))
             Text(
                 if (source == BillSource.ALIPAY) {
-                    "支付宝 → 我的 → 账单 → 右上角“…” → 开具交易流水证明 / 账单导出。下载 ZIP 或 CSV 后选进来。"
+                    "支付宝 → 我的 → 账单 → 右上角“…” → 开具交易流水证明 / 账单导出。下载 ZIP、CSV 或 XLSX 后选进来。"
                 } else {
-                    "微信 → 我 → 服务 → 钱包 → 账单 → 常见问题 → 下载账单。压缩包密码在邮件或短信里。"
+                    "微信 → 我 → 服务 → 钱包 → 账单 → 常见问题 → 下载账单。压缩包密码在邮件或短信里；CSV / ZIP / XLSX 都行。"
                 },
                 fontSize = 11.5.sp,
                 color = Ink,

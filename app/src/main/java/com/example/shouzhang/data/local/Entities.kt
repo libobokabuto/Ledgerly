@@ -50,7 +50,8 @@ data class TransactionEntity(
     val createdAt: Long = System.currentTimeMillis(),
     val affectsBalance: Boolean = true,
     val importHash: String? = null,
-    val importSource: String? = null
+    val importSource: String? = null,
+    val merchant: String? = null
 )
 
 @Entity(

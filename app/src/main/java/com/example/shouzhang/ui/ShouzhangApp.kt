@@ -292,7 +292,7 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 showRecord = false
                 editingItem = null
             },
-            onSave = { type, amountMinor, categoryId, accountId, note ->
+            onSave = { type, amountMinor, categoryId, accountId, note, merchant ->
                 val editing = editingItem
                 if (editing != null) {
                     ledgerViewModel.updateTransaction(
@@ -301,15 +301,18 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                         amountMinor,
                         categoryId,
                         accountId,
-                        note
+                        note,
+                        merchant
                     )
                     Toast.makeText(context, "已保存修改", Toast.LENGTH_SHORT).show()
                 } else {
-                    ledgerViewModel.addTransaction(type, amountMinor, categoryId, accountId, note)
+                    ledgerViewModel.addTransaction(type, amountMinor, categoryId, accountId, note, merchant)
                     Toast.makeText(
                         context,
-                        if (type == "INCOME") "已记收入 ${formatMoney(amountMinor)}"
-                        else "已记一笔 ${formatMoney(amountMinor)}",
+                        accounts.firstOrNull { it.id == accountId }?.let {
+                            if (type == "INCOME") "已入账到 ${it.name} · ${formatMoney(amountMinor)}"
+                            else "已从 ${it.name} 扣款 · ${formatMoney(amountMinor)}"
+                        } ?: "已记一笔 ${formatMoney(amountMinor)}",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
