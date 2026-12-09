@@ -18,6 +18,7 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - 直接把 APK 发微信 / QQ / 数据线传到手机，允许“安装未知应用”即可
 - 同签名的覆盖安装会保留数据；卸载会清空数据，先导出备份
 - 从 debug 包换到 release 包签名不同，需要先卸载一次
+- GitHub Release：https://github.com/libobokabuto/Ledgerly/releases/tag/0.10
 - 签名密钥在本地 `keystore/shouzhang-release.jks`（不提交），丢失后无法覆盖更新
 
 ## 当前进度
