@@ -29,7 +29,8 @@ data class OverviewUiState(
     val dueTotalMinor: Long = 0,
     val tomorrowCount: Int = 0,
     val negativeCount: Int = 0,
-    val debtTotalMinor: Long = 0
+    val debtTotalMinor: Long = 0,
+    val quickAmounts: Map<String, Long> = emptyMap()
 )
 
 class LedgerViewModel(application: Application) : AndroidViewModel(application) {
@@ -77,6 +78,13 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         val dueSubs = subs.filter {
             YearMonth.from(LocalDate.ofEpochDay(it.nextDueEpochDay)) == yearMonth
         }
+        val quickAmounts = recent
+            .filter { it.transaction.type == "EXPENSE" }
+            .groupBy { it.categoryName ?: "" }
+            .mapValues { (_, items) ->
+                items.maxByOrNull { it.transaction.occurredAt }
+                    ?.transaction?.amountBaseMinor ?: 0L
+            }
 
         OverviewUiState(
             monthLabel = "${yearMonth.monthValue}月",
@@ -94,7 +102,8 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
             },
             negativeCount = accountList.count { it.balanceMinor < 0 },
             debtTotalMinor = accountList.filter { it.balanceMinor < 0 }
-                .sumOf { -it.balanceMinor }
+                .sumOf { -it.balanceMinor },
+            quickAmounts = quickAmounts
         )
     }.stateIn(
         viewModelScope,
@@ -134,6 +143,12 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             repository.updateExpense(id, amountMinor, categoryId, accountId, note)
+        }
+    }
+
+    fun resetToPersonalLedger() {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.resetToPersonalLedger()
         }
     }
 }

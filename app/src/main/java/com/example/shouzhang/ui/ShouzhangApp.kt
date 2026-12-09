@@ -70,6 +70,8 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     var detailItem by remember { mutableStateOf<TransactionWithDetails?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var showSubscriptions by remember { mutableStateOf(false) }
+    var showData by remember { mutableStateOf(false) }
+    var showTransactions by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val openNewRecord: () -> Unit = {
         editingItem = null
@@ -80,19 +82,48 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     val categories by ledgerViewModel.categories.collectAsStateWithLifecycle()
     val accounts by ledgerViewModel.accounts.collectAsStateWithLifecycle()
 
-    if (showSettings) {
-        if (showSubscriptions) {
-            SubscriptionScreen(
-                onBack = { showSubscriptions = false },
-                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+    if (showSubscriptions) {
+        SubscriptionScreen(
+            onBack = { showSubscriptions = false },
+            onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+        )
+    } else if (showSettings) {
+        if (showData) {
+            DataScreen(
+                onBack = { showData = false },
+                onReset = {
+                    ledgerViewModel.resetToPersonalLedger()
+                    showData = false
+                    showSubscriptions = false
+                    showSettings = false
+                    tab = AppTab.Overview
+                    Toast.makeText(
+                        context,
+                        "已清空示例数据，可以开始记账了",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             )
         } else {
             SettingsScreen(
                 onBack = { showSettings = false },
-                onOpenSubscriptions = { showSubscriptions = true },
+                onOpenSubscriptions = {
+                    showData = false
+                    showSubscriptions = true
+                },
+                onOpenData = {
+                    showSubscriptions = false
+                    showData = true
+                },
                 onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
             )
         }
+    } else {
+    if (showTransactions) {
+        TransactionsScreen(
+            onBack = { showTransactions = false },
+            onTransactionClick = { detailItem = it }
+        )
     } else {
     Box(
         Modifier
@@ -107,7 +138,15 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 onTransactionClick = { detailItem = it },
                 onSettings = {
                     showSubscriptions = false
+                    showData = false
                     showSettings = true
+                },
+                onOpenTransactions = { showTransactions = true },
+                onOpenWallet = { tab = AppTab.Wallet },
+                onOpenSubscriptions = {
+                    showSettings = false
+                    showData = false
+                    showSubscriptions = true
                 }
             )
 
@@ -126,6 +165,7 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() },
                 onSettings = {
                     showSubscriptions = false
+                    showData = false
                     showSettings = true
                 }
             )
@@ -151,13 +191,12 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
         BottomDock(
             selected = tab,
             onSelect = { tab = it },
-            onSearch = {
-                Toast.makeText(context, "搜索：下一步接入", Toast.LENGTH_SHORT).show()
-            },
+            onSearch = { showTransactions = true },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .zIndex(2f)
         )
+    }
     }
 
     if (showRecord) {

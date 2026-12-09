@@ -27,6 +27,7 @@ class LedgerRepository(private val db: LedgerDatabase) {
     fun observeMonth(start: Long, end: Long) = transactionDao.observeBetween(start, end)
     fun observeDetailsBetween(start: Long, end: Long) =
         transactionDao.observeDetailsBetween(start, end)
+    fun observeAllDetails() = transactionDao.observeAllDetails()
     fun observeRecent(limit: Int) = transactionDao.observeRecent(limit)
     fun observeBudget(month: String) = budgetDao.observeForMonth(month)
 
@@ -242,5 +243,42 @@ class LedgerRepository(private val db: LedgerDatabase) {
 
     suspend fun deleteSubscription(item: SubscriptionEntity) {
         subscriptionDao.delete(item)
+    }
+
+    suspend fun resetToPersonalLedger() {
+        db.withTransaction {
+            transactionDao.deleteAll()
+            subscriptionDao.deleteAll()
+            budgetDao.deleteAll()
+            accountDao.deleteAll()
+            accountDao.insertAll(
+                listOf(
+                    AccountEntity(
+                        name = "现金",
+                        type = "SAVINGS",
+                        colorHex = "#8C8F98",
+                        sortOrder = 1
+                    ),
+                    AccountEntity(
+                        name = "支付宝",
+                        type = "ALIPAY",
+                        colorHex = "#2E7CF6",
+                        sortOrder = 2
+                    ),
+                    AccountEntity(
+                        name = "微信",
+                        type = "WECHAT",
+                        colorHex = "#2FB56B",
+                        sortOrder = 3
+                    ),
+                    AccountEntity(
+                        name = "银行卡",
+                        type = "SAVINGS",
+                        colorHex = "#5B8DEF",
+                        sortOrder = 4
+                    )
+                )
+            )
+        }
     }
 }

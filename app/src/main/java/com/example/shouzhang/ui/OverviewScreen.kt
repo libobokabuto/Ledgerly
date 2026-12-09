@@ -68,7 +68,10 @@ fun OverviewScreen(
     onAdd: () -> Unit,
     onToast: (String) -> Unit,
     onTransactionClick: (TransactionWithDetails) -> Unit,
-    onSettings: () -> Unit
+    onSettings: () -> Unit,
+    onOpenTransactions: () -> Unit,
+    onOpenWallet: () -> Unit,
+    onOpenSubscriptions: () -> Unit
 ) {
     val today = remember { LocalDate.now() }
 
@@ -88,17 +91,17 @@ fun OverviewScreen(
         )
 
         Spacer(Modifier.height(16.dp))
-        SummaryCard(uiState, onToast)
+        SummaryCard(uiState, onOpenTransactions)
 
         if (uiState.negativeCount > 0) {
             Spacer(Modifier.height(12.dp))
-            AlertCard(uiState, onToast)
+            AlertCard(uiState, onOpenWallet)
         }
 
         Spacer(Modifier.height(18.dp))
         SectionHeader(title = "随手记", hint = "点一下，记一笔")
         Spacer(Modifier.height(8.dp))
-        QuickActions(onAdd)
+        QuickActions(uiState, onAdd)
 
         Spacer(Modifier.height(18.dp))
         Row(
@@ -124,13 +127,13 @@ fun OverviewScreen(
             }
         }
         Spacer(Modifier.height(8.dp))
-        BillsCard(uiState, onToast)
+        BillsCard(uiState, onOpenSubscriptions)
 
         Spacer(Modifier.height(18.dp))
         SectionHeader(
             title = "最近记账",
             action = "全部",
-            onAction = { onToast("全部流水：下一步接入") }
+            onAction = onOpenTransactions
         )
         Spacer(Modifier.height(8.dp))
         RecentCard(uiState, onAdd, onToast, onTransactionClick)
@@ -176,7 +179,7 @@ private fun OverviewHeader(
 }
 
 @Composable
-private fun SummaryCard(uiState: OverviewUiState, onToast: (String) -> Unit) {
+private fun SummaryCard(uiState: OverviewUiState, onOpenTransactions: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     val expense = uiState.expenseMinor
     val budget = uiState.budgetMinor
@@ -206,7 +209,7 @@ private fun SummaryCard(uiState: OverviewUiState, onToast: (String) -> Unit) {
                 text = "明细",
                 fontSize = 12.sp,
                 color = Blue,
-                modifier = Modifier.clickable { onToast("支出明细：下一步接入") }
+                modifier = Modifier.clickable(onClick = onOpenTransactions)
             )
         }
 
@@ -296,7 +299,7 @@ private fun SummaryCard(uiState: OverviewUiState, onToast: (String) -> Unit) {
 }
 
 @Composable
-private fun AlertCard(uiState: OverviewUiState, onToast: (String) -> Unit) {
+private fun AlertCard(uiState: OverviewUiState, onOpenWallet: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Row(
         modifier = Modifier
@@ -304,7 +307,7 @@ private fun AlertCard(uiState: OverviewUiState, onToast: (String) -> Unit) {
             .clip(shape)
             .background(AmberSoft)
             .border(1.dp, Amber.copy(alpha = 0.2f), shape)
-            .clickable { onToast("去钱包：下一步接入") }
+            .clickable(onClick = onOpenWallet)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -347,14 +350,14 @@ private fun AlertCard(uiState: OverviewUiState, onToast: (String) -> Unit) {
 }
 
 @Composable
-private fun QuickActions(onAdd: () -> Unit) {
+private fun QuickActions(uiState: OverviewUiState, onAdd: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         QuickAction(
             label = "咖啡",
-            amount = "¥15.90",
+            amount = quickLabel(uiState.quickAmounts["咖啡"]),
             icon = Icons.Outlined.LocalCafe,
             tint = Amber,
             background = AmberSoft,
@@ -363,7 +366,7 @@ private fun QuickActions(onAdd: () -> Unit) {
         )
         QuickAction(
             label = "餐饮",
-            amount = "¥27.20",
+            amount = quickLabel(uiState.quickAmounts["餐饮"]),
             icon = Icons.Outlined.Restaurant,
             tint = Color(0xFFE08060),
             background = Color(0x24E08060),
@@ -372,7 +375,7 @@ private fun QuickActions(onAdd: () -> Unit) {
         )
         QuickAction(
             label = "交通",
-            amount = "¥6.00",
+            amount = quickLabel(uiState.quickAmounts["交通"]),
             icon = Icons.Outlined.DirectionsBus,
             tint = Color(0xFF7FA0E6),
             background = Color(0x247FA0E6),
@@ -381,7 +384,7 @@ private fun QuickActions(onAdd: () -> Unit) {
         )
         QuickAction(
             label = "购物",
-            amount = "自定义",
+            amount = quickLabel(uiState.quickAmounts["购物"]),
             icon = Icons.Outlined.ShoppingBag,
             tint = Color(0xFFA5A7AE),
             background = Color(0x1AFFFFFF),
@@ -429,7 +432,7 @@ private fun QuickAction(
 }
 
 @Composable
-private fun BillsCard(uiState: OverviewUiState, onToast: (String) -> Unit) {
+private fun BillsCard(uiState: OverviewUiState, onOpenSubscriptions: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier
@@ -456,7 +459,7 @@ private fun BillsCard(uiState: OverviewUiState, onToast: (String) -> Unit) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onToast("18 个周期账单：下一步接入") }
+                    .clickable(onClick = onOpenSubscriptions)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -595,3 +598,5 @@ private fun TransactionRow(
         )
     }
 }
+private fun quickLabel(amountMinor: Long?): String =
+    if (amountMinor != null && amountMinor > 0) formatMoney(amountMinor) else "记一笔"

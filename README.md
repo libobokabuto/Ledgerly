@@ -21,13 +21,17 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - [x] Room 数据层：账户 / 分类 / 流水 / 订阅 / 预算
 - [x] 记一笔真正入库，月合计和最近记账实时更新
 - [x] 流水详情、编辑、删除；删除或改金额会回退账户余额
+- [x] 全部流水 + 搜索：概览“明细 / 全部”和右下搜索圆都进真实列表
+- [x] 清空当前账本，用 4 个空白账户重新开始
+- [x] 自定义 App 图标：自适应图标 + 单色图标 + 通知图标
 - [x] 日历：按月聚合每天支出、选日看流水、订阅到期圆点
 - [x] 报告：月 / 年切换、分类环图、6 / 12 个月趋势、商户排行
 - [x] 钱包：净资产、资产 / 欠款分组、余额随记账联动
 - [x] 设置页：通知权限、周期账单、汇率、数据、外观、体验、关于
 - [x] 周期账单：新增、删除、日期选择、WorkManager 每日 09:00 提醒
+- [ ] 周期账单编辑（目前新增 / 删除）
 - [x] 真实 App 图标：已安装的支付宝、微信、麦当劳、Telegram 等直接读取
-- [ ] 自动记账（支付宝 / 微信通知监听、账单导入）
+- [ ] 自动记账 / 账单导入
 - [ ] 背景模糊（Haze）
 
 ![概览](screenshots/phone-final2-overview.png)
@@ -42,7 +46,15 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 ![流水详情](screenshots/phone-transaction-detail.png)
 
+![全部流水](screenshots/phone-transactions.png)
+
 ![设置](screenshots/phone-settings.png)
+
+![数据 / 重新开始](screenshots/phone-data.png)
+
+![空白账本](screenshots/phone-empty-ledger.png)
+
+![App 图标](screenshots/app-icon.png)
 
 ![周期账单](screenshots/phone-subscriptions.png)
 
@@ -56,6 +68,8 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - 新增支出会同步扣减对应账户余额；删除或编辑会按差额回退
 - `transactions.affectsBalance` 区分种子历史记录和新增记录：删种子不改余额，删新增会退款
 - WorkManager 每日 09:00 检查今天/明天到期的订阅，通知权限在设置页申请
+- 清空账本会删除流水/订阅/预算，保留分类，换成现金/支付宝/微信/银行卡 4 个零余额账户
+- 全部流水页支持按商户、分类、账户搜索
 - 账户和流水图标通过 PackageManager 读取已安装 App；未安装时回退分类图标
 - `app/schemas/` 已导出，后续加字段时按 Room 迁移写
 - AGP 9 + KSP 需要在 `gradle.properties` 打开 `android.disallowKotlinSourceSets=false`

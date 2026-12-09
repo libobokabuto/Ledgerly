@@ -24,6 +24,9 @@ interface AccountDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<AccountEntity>)
+
+    @Query("DELETE FROM accounts")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -41,7 +44,10 @@ interface CategoryDao {
 @Dao
 interface TransactionDao {
     @Insert
-    suspend fun insert(item: TransactionEntity): Long
+    suspend fun insert(item: TransactionEntity)
+
+    @Query("DELETE FROM transactions")
+    suspend fun deleteAll()
 
     @Insert
     suspend fun insertAll(items: List<TransactionEntity>)
@@ -86,6 +92,16 @@ interface TransactionDao {
             "ORDER BY t.occurredAt DESC"
     )
     fun observeDetailsBetween(start: Long, end: Long): Flow<List<TransactionWithDetails>>
+
+    @Query(
+        "SELECT t.*, c.name AS categoryName, c.colorHex AS categoryColor, " +
+            "a.name AS accountName " +
+            "FROM transactions t " +
+            "LEFT JOIN categories c ON c.id = t.categoryId " +
+            "LEFT JOIN accounts a ON a.id = t.accountId " +
+            "ORDER BY t.occurredAt DESC"
+    )
+    fun observeAllDetails(): Flow<List<TransactionWithDetails>>
 }
 
 @Dao
@@ -105,6 +121,9 @@ interface SubscriptionDao {
     @Insert
     suspend fun insert(item: SubscriptionEntity): Long
 
+    @Query("DELETE FROM subscriptions")
+    suspend fun deleteAll()
+
     @Delete
     suspend fun delete(item: SubscriptionEntity)
 }
@@ -116,4 +135,7 @@ interface BudgetDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(item: BudgetEntity)
+
+    @Query("DELETE FROM budgets")
+    suspend fun deleteAll()
 }

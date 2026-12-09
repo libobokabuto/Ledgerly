@@ -74,6 +74,7 @@ import com.example.shouzhang.ui.theme.Surface
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenSubscriptions: () -> Unit,
+    onOpenData: () -> Unit,
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -128,7 +129,7 @@ fun SettingsScreen(
             SettingsRow(
                 icon = Icons.AutoMirrored.Outlined.ReceiptLong,
                 title = "记账",
-                subtitle = "每月预算、分类、周期账单",
+                subtitle = "周期账单与固定扣款",
                 onClick = onOpenSubscriptions
             )
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
@@ -159,16 +160,15 @@ fun SettingsScreen(
             SettingsRow(
                 icon = Icons.Outlined.Payments,
                 title = "汇率",
-                subtitle = "各币种折算成人民币",
-                trailing = "人民币",
-                onClick = { onToast("汇率设置：下一步接入") }
+                subtitle = "当前仅支持人民币",
+                trailing = "人民币"
             )
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             SettingsRow(
                 icon = Icons.Outlined.Storage,
                 title = "数据",
-                subtitle = "导出、导入、示例数据",
-                onClick = { onToast("数据管理：下一步接入") }
+                subtitle = "清空数据，重新开始",
+                onClick = onOpenData
             )
         }
 
@@ -178,16 +178,14 @@ fun SettingsScreen(
                 icon = Icons.Outlined.DarkMode,
                 title = "外观",
                 subtitle = "深色模式、藏起金额",
-                trailing = "跟随系统",
-                onClick = { onToast("外观设置：下一步接入") }
+                trailing = "固定深色"
             )
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             SettingsRow(
                 icon = Icons.Outlined.Vibration,
                 title = "体验",
                 subtitle = "震动反馈",
-                trailing = "开着",
-                onClick = { onToast("触感设置：下一步接入") }
+                trailing = "已开启"
             )
         }
 
@@ -239,12 +237,12 @@ private fun SettingsRow(
     trailing: String? = null,
     subtitleColor: Color = Faint,
     iconTint: Color = Muted,
-    onClick: () -> Unit
+    onClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -272,12 +270,14 @@ private fun SettingsRow(
             Text(trailing, fontSize = 11.5.sp, color = Muted)
             Spacer(Modifier.width(4.dp))
         }
-        Icon(
-            imageVector = Icons.Outlined.ChevronRight,
-            contentDescription = null,
-            tint = Faint,
-            modifier = Modifier.size(16.dp)
-        )
+        if (onClick != null) {
+            Icon(
+                imageVector = Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                tint = Faint,
+                modifier = Modifier.size(16.dp)
+            )
+        }
     }
 }
 private fun openNotificationSettings(context: Context, onToast: (String) -> Unit) {

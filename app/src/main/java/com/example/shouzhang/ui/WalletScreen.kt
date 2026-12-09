@@ -98,11 +98,7 @@ fun WalletScreen(
         NetCard(state)
 
         Spacer(Modifier.height(18.dp))
-        SectionHeader(
-            title = "资产",
-            action = "管理",
-            onAction = { onToast("账户管理：下一步接入") }
-        )
+        SectionHeader(title = "资产")
         Spacer(Modifier.height(8.dp))
         AccountList(state.assets, isDebt = false, onToast = onToast)
 
@@ -212,7 +208,7 @@ private fun AccountList(
             .border(1.dp, Line, shape)
     ) {
         accounts.forEachIndexed { index, account ->
-            AccountRow(account, isDebt) { onToast("账户详情：下一步接入") }
+            AccountRow(account, isDebt)
             if (index < accounts.lastIndex) {
                 HorizontalDivider(color = LineSoft, thickness = 1.dp)
             }
@@ -223,13 +219,11 @@ private fun AccountList(
 @Composable
 private fun AccountRow(
     account: AccountEntity,
-    isDebt: Boolean,
-    onClick: () -> Unit
+    isDebt: Boolean
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
