@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +40,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.shouzhang.data.local.AccountEntity
 import com.example.shouzhang.data.local.TransactionWithDetails
+import com.example.shouzhang.data.local.TransferEntity
 import com.example.shouzhang.ui.theme.AppType
 import com.example.shouzhang.ui.theme.ExpenseColor
 import com.example.shouzhang.ui.theme.Faint
@@ -54,6 +57,8 @@ import com.example.shouzhang.ui.theme.Surface
 import com.example.shouzhang.ui.theme.TicketShape
 import com.example.shouzhang.ui.theme.brandAccent
 import com.example.shouzhang.ui.theme.categoryAccent
+import java.time.Instant
+import java.time.ZoneId
 
 enum class TicketOrientation { Horizontal, Vertical }
 
@@ -375,6 +380,93 @@ fun SubscriptionTicket(
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = caption,
+                    style = AppType.Micro,
+                    color = Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    )
+}
+
+@Composable
+fun TransferTicket(
+    transfer: TransferEntity,
+    accountId: Long,
+    accounts: List<AccountEntity>,
+    modifier: Modifier = Modifier
+) {
+    val isOut = transfer.fromAccountId == accountId
+    val otherId = if (isOut) transfer.toAccountId else transfer.fromAccountId
+    val other = accounts.firstOrNull { it.id == otherId }
+    val accent = brandAccent(other?.name ?: "转账", other?.colorHex)
+    val zone = remember { ZoneId.systemDefault() }
+    val date = remember(transfer.occurredAt) {
+        Instant.ofEpochMilli(transfer.occurredAt).atZone(zone).toLocalDate()
+    }
+    TicketCard(
+        modifier = modifier,
+        orientation = TicketOrientation.Horizontal,
+        tint = accent,
+        cutFraction = 0.66f,
+        main = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = Spacing.md, end = Spacing.xs, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AppTile(
+                    icon = Icons.Outlined.SwapHoriz,
+                    tint = accent,
+                    background = accent.copy(alpha = 0.20f),
+                    size = Sizes.iconTile
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = if (isOut) {
+                            "转出到 ${other?.name ?: "账户"}"
+                        } else {
+                            "转入自 ${other?.name ?: "账户"}"
+                        },
+                        style = AppType.CardTitle,
+                        color = Ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = buildString {
+                            append("${date.monthValue}月${date.dayOfMonth}日")
+                            if (transfer.note.isNotBlank()) append(" · ${transfer.note}")
+                        },
+                        style = AppType.Caption,
+                        color = Faint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        },
+        amount = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = (if (isOut) "-" else "+") + formatMoney(transfer.amountMinor),
+                    style = AppType.AmountSmall,
+                    color = if (isOut) Ink else IncomeColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "转账",
                     style = AppType.Micro,
                     color = Muted,
                     maxLines = 1,

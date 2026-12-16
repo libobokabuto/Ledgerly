@@ -1,9 +1,7 @@
 package com.example.shouzhang.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,33 +18,27 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shouzhang.data.local.AccountEntity
 import com.example.shouzhang.ui.theme.AppType
-import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
 import com.example.shouzhang.ui.theme.Line
-import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
+import com.example.shouzhang.ui.theme.Radius
 import com.example.shouzhang.ui.theme.Red
-import com.example.shouzhang.ui.theme.ShouzhangNumeric
+import com.example.shouzhang.ui.theme.Spacing
+import com.example.shouzhang.ui.theme.Stroke
 import com.example.shouzhang.ui.theme.Surface
-import com.example.shouzhang.ui.theme.White10
-import kotlin.math.abs
+import com.example.shouzhang.ui.theme.SurfaceHigh
 
 @Composable
 fun WalletScreen(
@@ -66,24 +57,18 @@ fun WalletScreen(
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp)
-            .padding(top = 8.dp, bottom = 138.dp)
+            .padding(top = Spacing.sm, bottom = 138.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text("按人民币折算", fontSize = 11.5.sp, color = Muted)
+                Text("按人民币折算", style = AppType.Caption, color = Muted)
                 Spacer(Modifier.height(2.dp))
-                Text(
-                    "钱包",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Ink,
-                    letterSpacing = (-0.6f).sp
-                )
+                Text("钱包", style = AppType.ScreenTitleLarge, color = Ink)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 RoundIconButton(
                     icon = Icons.Outlined.Tune,
                     contentDescription = "设置",
@@ -98,32 +83,31 @@ fun WalletScreen(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Spacing.lg))
         NetCard(state)
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(Spacing.xl))
         SectionHeader(
             title = "资产",
             action = "管理",
             onAction = onManageAccounts
         )
-        Spacer(Modifier.height(8.dp))
-        AccountList(state.assets, isDebt = false, onAccountClick = onAccountClick)
+        Spacer(Modifier.height(Spacing.sm))
+        AccountCardStack(state.assets, isDebt = false, onAccountClick = onAccountClick)
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(Spacing.xl))
         SectionHeader(
             title = "信用与欠款",
             hint = "共 ${formatMoney(state.debtTotalMinor)}"
         )
-        Spacer(Modifier.height(8.dp))
-        AccountList(state.debts, isDebt = true, onAccountClick = onAccountClick)
+        Spacer(Modifier.height(Spacing.sm))
+        AccountCardStack(state.debts, isDebt = true, onAccountClick = onAccountClick)
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(Spacing.lg))
         Text(
             "余额会随着记账自动变化；信用卡和欠款显示为负数，不计入资产。",
-            fontSize = 10.5.sp,
-            color = Faint,
-            lineHeight = 16.sp,
+            style = AppType.Caption,
+            color = Muted,
             modifier = Modifier.padding(horizontal = 2.dp)
         )
     }
@@ -131,26 +115,26 @@ fun WalletScreen(
 
 @Composable
 private fun NetCard(state: WalletUiState) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(Radius.lg)
     val net = state.netAssetsMinor
 
     Column(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Surface)
-            .border(1.dp, Line, shape)
-            .padding(16.dp)
+            .background(Brush.linearGradient(listOf(SurfaceHigh, Surface)))
+            .border(Stroke.hairline, Line, shape)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.lg)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("净资产", fontSize = 12.sp, color = Muted)
+            Text("净资产", style = AppType.Label, color = Muted)
             Spacer(Modifier.weight(1f))
-            Text("构成", fontSize = 12.sp, color = com.example.shouzhang.ui.theme.Blue)
+            Text("${state.accounts.size} 个账户", style = AppType.Caption, color = Muted)
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Spacing.xs))
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 (if (net < 0) "-" else "") + "¥${formatWhole(net)}",
@@ -164,93 +148,65 @@ private fun NetCard(state: WalletUiState) {
                 modifier = Modifier.padding(bottom = 4.dp)
             )
         }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            buildString {
-                append("${state.accounts.size} 个账户")
-                if (state.negativeCount > 0) {
-                    append(" · ${state.negativeCount} 个账户有欠款 · ")
-                    append(formatMoney(state.debtTotalMinor))
-                }
-            },
-            fontSize = 10.5.sp,
-            color = if (state.negativeCount > 0) Muted else Faint
-        )
-    }
-}
-
-@Composable
-private fun AccountList(
-    accounts: List<AccountEntity>,
-    isDebt: Boolean,
-    onAccountClick: (Long) -> Unit
-) {
-    val shape = RoundedCornerShape(18.dp)
-    if (accounts.isEmpty()) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(Surface)
-                .border(1.dp, Line, shape)
-                .padding(vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                if (isDebt) "没有欠款" else "还没有账户",
-                fontSize = 12.sp,
-                color = Faint
-            )
-        }
-        return
-    }
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Surface)
-            .border(1.dp, Line, shape)
-    ) {
-        accounts.forEachIndexed { index, account ->
-            AccountRow(account, isDebt) { onAccountClick(account.id) }
-            if (index < accounts.lastIndex) {
-                HorizontalDivider(color = LineSoft, thickness = 1.dp)
+        if (state.negativeCount > 0) {
+            Spacer(Modifier.height(Spacing.sm))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "${state.negativeCount} 个账户有欠款",
+                    style = AppType.Caption,
+                    color = Muted
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "共 ${formatMoney(state.debtTotalMinor)}",
+                    style = AppType.AmountTiny,
+                    color = Red
+                )
             }
         }
     }
 }
 
 @Composable
-private fun AccountRow(
-    account: AccountEntity,
+private fun AccountCardStack(
+    accounts: List<AccountEntity>,
     isDebt: Boolean,
-    onClick: () -> Unit
+    onAccountClick: (Long) -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AccountAppIcon(account)
-        Spacer(Modifier.size(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(account.name, fontSize = 13.sp, color = Ink)
-            Spacer(Modifier.height(2.dp))
+    val shape = RoundedCornerShape(Radius.lg)
+    if (accounts.isEmpty()) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(Surface)
+                .border(Stroke.hairline, Line, shape)
+                .padding(vertical = Spacing.xl),
+            contentAlignment = Alignment.Center
+        ) {
             Text(
-                "${accountTypeLabel(account.type)} · ${account.currency}",
-                fontSize = 10.5.sp,
-                color = Faint
+                if (isDebt) "没有欠款" else "还没有账户",
+                style = AppType.Caption,
+                color = Muted
             )
         }
-        Text(
-            formatBalance(account.balanceMinor),
-            fontSize = 13.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = ShouzhangNumeric,
-            color = if (isDebt || account.balanceMinor < 0) Red else Ink
-        )
+        return
+    }
+
+    // Negative spacing slightly overlaps each card with the next one, like a stack
+    // of bank cards. Each card keeps its whole top area (at least 100dp) tappable.
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(-WalletCardOverlap)
+    ) {
+        accounts.forEach { account ->
+            WalletAccountCard(
+                account = account,
+                onClick = { onAccountClick(account.id) }
+            )
+        }
     }
 }
