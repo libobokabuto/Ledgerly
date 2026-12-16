@@ -292,7 +292,19 @@ fun ShouzhangApp(
             )
 
             AppTab.Report -> ReportScreen(
-                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() },
+                onOpenBudget = {
+                    showSubscriptions = false
+                    showAccounts = false
+                    showData = false
+                    showBookkeeping = false
+                    showCategories = false
+                    showTransfer = false
+                    showBillImport = false
+                    showAutoBackup = false
+                    showBudget = true
+                    showSettings = true
+                }
             )
 
             AppTab.Wallet -> WalletScreen(
