@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
@@ -71,15 +72,27 @@ import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Surface
 import com.example.shouzhang.ui.theme.ThemeState
+import com.example.shouzhang.update.UpdateUiState
+import com.example.shouzhang.update.appVersionName
 
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenBookkeeping: () -> Unit,
     onOpenData: () -> Unit,
-    onToast: (String) -> Unit
+    onToast: (String) -> Unit,
+    updateState: UpdateUiState = UpdateUiState(),
+    onCheckUpdate: () -> Unit = {},
+    onDebugSimulateUpdate: (String, Boolean) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
+    val versionName = remember { appVersionName(context) }
+    val updateSubtitle = when {
+        updateState.checking -> "正在检查 GitHub Release…"
+        !updateState.manualMessage.isNullOrBlank() -> updateState.manualMessage ?: ""
+        updateState.lastCheckAt > 0L -> "上次检查：${dateTimeLabel(updateState.lastCheckAt)}"
+        else -> "从 GitHub Release 检查新版本"
+    }
     var notificationsEnabled by remember {
         mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
     }
@@ -210,9 +223,18 @@ fun SettingsScreen(
         Spacer(Modifier.height(12.dp))
         SettingsCard {
             SettingsRow(
+                icon = Icons.Outlined.SystemUpdate,
+                title = "检查更新",
+                subtitle = updateSubtitle,
+                subtitleColor = if (updateState.manualError) Amber else Faint,
+                trailing = if (updateState.checking) "…" else "检查",
+                onClick = if (updateState.checking) null else onCheckUpdate
+            )
+            HorizontalDivider(color = LineSoft, thickness = 1.dp)
+            SettingsRow(
                 icon = Icons.Outlined.Info,
                 title = "关于",
-                subtitle = "简账 · 0.11",
+                subtitle = "简账 · $versionName",
                 onClick = {
                     val intent = Intent(
                         Intent.ACTION_VIEW,
@@ -223,9 +245,19 @@ fun SettingsScreen(
             )
         }
 
+        DebugUpdateSettingsSection(onDebugSimulateUpdate = onDebugSimulateUpdate)
+
         Spacer(Modifier.height(14.dp))
         Text(
             "账单提醒需要系统通知权限；授予后每天 09:00 检查一次即将到期的周期账单。",
+            fontSize = 10.5.sp,
+            color = Faint,
+            lineHeight = 16.sp,
+            modifier = Modifier.padding(horizontal = 2.dp)
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "检查更新只访问 GitHub API 和 Release 资产，不上传账本或设备数据，也不在 App 内保存 GitHub token。",
             fontSize = 10.5.sp,
             color = Faint,
             lineHeight = 16.sp,
@@ -235,7 +267,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsCard(content: @Composable () -> Unit) {
+internal fun SettingsCard(content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -248,7 +280,7 @@ private fun SettingsCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SettingsRow(
+internal fun SettingsRow(
     icon: ImageVector,
     title: String,
     subtitle: String,

@@ -32,6 +32,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -51,8 +52,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shouzhang.data.local.TransactionWithDetails
+import com.example.shouzhang.update.UpdateViewModel
 import com.example.shouzhang.widget.QuickRecord
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
@@ -76,7 +81,10 @@ enum class AppTab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
+fun ShouzhangApp(
+    ledgerViewModel: LedgerViewModel = viewModel(),
+    updateViewModel: UpdateViewModel = viewModel()
+) {
     var tab by remember { mutableStateOf(AppTab.Overview) }
     var showRecord by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<TransactionWithDetails?>(null) }
@@ -112,6 +120,24 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     val uiState by ledgerViewModel.uiState.collectAsStateWithLifecycle()
     val categories by ledgerViewModel.categories.collectAsStateWithLifecycle()
     val accounts by ledgerViewModel.accounts.collectAsStateWithLifecycle()
+    val updateUi by updateViewModel.uiState.collectAsStateWithLifecycle()
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) updateViewModel.onAppResume()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(Unit) {
+        updateViewModel.checkOnStartup()
+    }
+    LaunchedEffect(Unit) {
+        updateViewModel.events.collect { message ->
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     Box(
         Modifier
@@ -196,7 +222,10 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                     showAutoBackup = false
                     showData = true
                 },
-                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() },
+                updateState = updateUi,
+                onCheckUpdate = updateViewModel::checkManually,
+                onDebugSimulateUpdate = updateViewModel::debugSimulateStartupCheck
             )
         }
     } else {
@@ -432,6 +461,19 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
             contentColor = Ink,
             actionColor = BlueBright,
             dismissActionContentColor = Muted
+        )
+    }
+    val updateTag = updateUi.availableTag
+    if (updateUi.dialogVisible && updateTag != null) {
+        UpdateDialog(
+            tag = updateTag,
+            currentVersion = updateViewModel.currentVersion,
+            downloading = updateUi.downloading,
+            statusMessage = updateUi.dialogStatus,
+            errorMessage = updateUi.dialogError,
+            onDownload = updateViewModel::downloadAndInstall,
+            onLater = updateViewModel::dismissDialog,
+            onSkip = updateViewModel::skipAvailableVersion
         )
     }
     }
