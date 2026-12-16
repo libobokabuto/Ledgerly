@@ -23,6 +23,7 @@
    - 需要在真机调试时，给 debug buildType 配置 release 签名（versionCode 不低于当前），或使用 release 签名的测试包，再 `adb install -r`。
    - 全新安装、清空、迁移失败、无示例数据测试，放模拟器或独立 `applicationIdSuffix` 测试包。
    - `pm clear` 只能用于模拟器或独立测试包；真机禁止。
+   - **仪器测试 / `connectedAndroidTest` 只能跑在模拟器上。** 运行前必须断开真机，确认设备列表或命令只选模拟器（如 `adb -s emulator-5554`）；Gradle / UTP 默认可能选中所有已连设备。禁止在真机安装 / 卸载测试 APK（包括 `com.example.shouzhang.test`）；真机出现意外安装 / 卸载 / 数据丢失时立即停止并报告用户。
 3. **不在本地数据上做自动清理。**
    - 不要为了删旧示例数据而自动删除已有数据库。
    - 新版本只保证“全新安装无示例”；旧安装的示例数据由用户自己处理。
