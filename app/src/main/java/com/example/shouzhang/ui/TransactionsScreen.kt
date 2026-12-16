@@ -3,7 +3,6 @@ package com.example.shouzhang.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,20 +33,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shouzhang.data.local.TransactionWithDetails
-import com.example.shouzhang.ui.theme.Bg
+import com.example.shouzhang.ui.theme.AppType
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
-import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
-import com.example.shouzhang.ui.theme.Positive
+import com.example.shouzhang.ui.theme.Radius
+import com.example.shouzhang.ui.theme.ShouzhangSans
+import com.example.shouzhang.ui.theme.Sizes
+import com.example.shouzhang.ui.theme.Spacing
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -71,7 +70,6 @@ fun TransactionsScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(Bg)
             .statusBarsPadding()
             .padding(horizontal = 18.dp)
             .padding(top = 8.dp)
@@ -84,22 +82,23 @@ fun TransactionsScreen(
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("全部流水", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text("全部流水", style = AppType.ScreenTitle, color = Ink)
                 Text(
                     if (state.transactions.isEmpty()) "还没有记账" else "${state.transactions.size} 笔",
-                    fontSize = 10.5.sp,
+                    style = AppType.Caption,
                     color = Faint
                 )
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(Spacing.sm))
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(13.dp))
+                .heightIn(min = Sizes.touchTarget)
+                .clip(RoundedCornerShape(Radius.sm))
                 .background(Color.White.copy(alpha = 0.05f))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -113,29 +112,38 @@ fun TransactionsScreen(
                 value = state.query,
                 onValueChange = viewModel::setQuery,
                 singleLine = true,
-                textStyle = TextStyle(fontSize = 13.sp, color = Ink),
+                textStyle = TextStyle(
+                    fontFamily = ShouzhangSans,
+                    fontSize = 13.sp,
+                    color = Ink
+                ),
                 cursorBrush = SolidColor(Ink),
                 modifier = Modifier.weight(1f),
                 decorationBox = { inner ->
                     if (state.query.isEmpty()) {
-                        Text("搜索商户、分类、账户", fontSize = 12.sp, color = Faint)
+                        Text("搜索商户、分类、账户", style = AppType.Caption, color = Faint)
                     }
                     inner()
                 }
             )
             if (state.query.isNotEmpty()) {
-                Icon(
-                    imageVector = Icons.Outlined.Close,
-                    contentDescription = "清空",
-                    tint = Faint,
+                Box(
                     modifier = Modifier
-                        .size(17.dp)
-                        .clickable { viewModel.setQuery("") }
-                )
+                        .size(Sizes.touchTarget)
+                        .clickable { viewModel.setQuery("") },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = "清空",
+                        tint = Faint,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.xs))
         if (state.transactions.isEmpty()) {
             Box(
                 Modifier
@@ -145,7 +153,7 @@ fun TransactionsScreen(
             ) {
                 Text(
                     if (state.query.isBlank()) "还没有记账" else "没有找到相关流水",
-                    fontSize = 12.sp,
+                    style = AppType.Body,
                     color = Faint
                 )
             }
@@ -156,8 +164,11 @@ fun TransactionsScreen(
                         DateHeader(date)
                     }
                     items(items, key = { it.transaction.id }) { item ->
-                        TransactionListRow(item) { onTransactionClick(item) }
-                        HorizontalDivider(color = LineSoft, thickness = 1.dp)
+                        TransactionTicket(
+                            item = item,
+                            onClick = { onTransactionClick(item) },
+                            modifier = Modifier.padding(bottom = Spacing.sm)
+                        )
                     }
                 }
                 item { Spacer(Modifier.height(24.dp)) }
@@ -176,54 +187,12 @@ private fun DateHeader(date: LocalDate) {
     ) {
         Text(
             "${date.monthValue}月${date.dayOfMonth}日 ${weekdayLabel(date)}",
-            fontSize = 11.sp,
+            style = AppType.Caption,
             color = Muted
         )
         Spacer(Modifier.weight(1f))
         if (date == LocalDate.now()) {
-            Text("今天", fontSize = 10.sp, color = Faint)
+            Text("今天", style = AppType.Micro, color = Faint)
         }
-    }
-}
-
-@Composable
-private fun TransactionListRow(
-    item: TransactionWithDetails,
-    onClick: () -> Unit
-) {
-    val tx = item.transaction
-    val isExpense = tx.type == "EXPENSE"
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TransactionIcon(
-            note = tx.note,
-            categoryName = item.categoryName,
-            colorHex = item.categoryColor
-        )
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                tx.note.ifBlank { item.categoryName ?: "未分类" },
-                fontSize = 13.sp,
-                color = Ink
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                "${transactionTimeLabel(tx.occurredAt)} · ${item.accountName ?: "未选账户"}",
-                fontSize = 10.5.sp,
-                color = Faint
-            )
-        }
-        Text(
-            formatSignedMoney(tx.amountMinor, isExpense),
-            fontSize = 13.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (isExpense) Ink else Positive
-        )
     }
 }

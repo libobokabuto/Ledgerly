@@ -57,6 +57,8 @@ import com.example.shouzhang.data.local.AccountEntity
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
+import com.example.shouzhang.ui.theme.ShouzhangSans
+import com.example.shouzhang.ui.theme.ShouzhangNumeric
 import com.example.shouzhang.ui.theme.Line
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
@@ -195,6 +197,7 @@ private fun AccountManageRow(account: AccountEntity, onClick: () -> Unit) {
             formatBalance(account.balanceMinor),
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
+            fontFamily = ShouzhangNumeric,
             color = if (account.balanceMinor < 0) Red else Ink
         )
         Spacer(Modifier.width(4.dp))
@@ -264,7 +267,7 @@ private fun AccountEditSheet(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                textStyle = TextStyle(fontSize = 15.sp, color = Ink),
+        textStyle = TextStyle(fontFamily = ShouzhangSans, fontSize = 15.sp, color = Ink),
                 cursorBrush = SolidColor(Ink),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -299,7 +302,7 @@ private fun AccountEditSheet(
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    textStyle = TextStyle(fontSize = 15.sp, color = Ink),
+        textStyle = TextStyle(fontFamily = ShouzhangSans, fontSize = 15.sp, color = Ink),
                     cursorBrush = SolidColor(Ink),
                     modifier = Modifier.weight(1f),
                     decorationBox = { inner ->

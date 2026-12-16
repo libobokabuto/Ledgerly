@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
+import com.example.shouzhang.ui.theme.ShouzhangNumeric
 import com.example.shouzhang.ui.theme.Line
 import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Surface
@@ -114,6 +115,7 @@ fun BudgetScreen(
                     },
                     singleLine = true,
                     textStyle = TextStyle(
+                        fontFamily = ShouzhangNumeric,
                         fontSize = 40.sp,
                         fontWeight = FontWeight.Bold,
                         color = Ink
@@ -127,6 +129,7 @@ fun BudgetScreen(
                                 "0.00",
                                 fontSize = 40.sp,
                                 fontWeight = FontWeight.Bold,
+                                fontFamily = ShouzhangNumeric,
                                 color = Faint.copy(alpha = 0.6f)
                             )
                         }

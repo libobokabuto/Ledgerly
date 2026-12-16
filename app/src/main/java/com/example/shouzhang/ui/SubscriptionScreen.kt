@@ -1,7 +1,6 @@
 package com.example.shouzhang.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -27,19 +27,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,8 +50,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -70,13 +62,17 @@ import com.example.shouzhang.data.local.SubscriptionEntity
 import com.example.shouzhang.data.local.AccountEntity
 import com.example.shouzhang.data.local.CategoryEntity
 import com.example.shouzhang.ui.theme.Amber
+import com.example.shouzhang.ui.theme.AppType
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
 import com.example.shouzhang.ui.theme.Line
-import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Red
+import com.example.shouzhang.ui.theme.Radius
+import com.example.shouzhang.ui.theme.ShouzhangNumeric
+import com.example.shouzhang.ui.theme.ShouzhangSans
+import com.example.shouzhang.ui.theme.Spacing
 import com.example.shouzhang.ui.theme.Surface
 import java.time.Instant
 import java.time.LocalDate
@@ -118,8 +114,8 @@ fun SubscriptionScreen(
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("周期账单", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
-                Text("订阅、房租、话费等固定扣款", fontSize = 10.5.sp, color = Faint)
+                Text("周期账单", style = AppType.ScreenTitle, color = Ink)
+                Text("订阅、房租、话费等固定扣款", style = AppType.Caption, color = Faint)
             }
             RoundIconButton(
                 icon = Icons.Outlined.Add,
@@ -134,38 +130,33 @@ fun SubscriptionScreen(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(Radius.lg))
                     .background(Surface)
-                    .border(1.dp, Line, RoundedCornerShape(18.dp))
+                    .border(1.dp, Line, RoundedCornerShape(Radius.lg))
                     .padding(vertical = 30.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("还没有周期账单", fontSize = 13.sp, color = Ink)
+                Text("还没有周期账单", style = AppType.Body, color = Ink)
                 Spacer(Modifier.height(4.dp))
-                Text("点右上角 + 添加", fontSize = 10.5.sp, color = Faint)
+                Text("点右上角 + 添加", style = AppType.Caption, color = Faint)
             }
         } else {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Surface)
-                    .border(1.dp, Line, RoundedCornerShape(18.dp))
-            ) {
-                subscriptions.forEachIndexed { index, item ->
-                    SubscriptionRow(
-                        item = item,
-                        accountName = accounts.firstOrNull { it.id == item.accountId }?.name,
-                        categoryName = categories.firstOrNull { it.id == item.categoryId }?.name,
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                subscriptions.forEach { item ->
+                    val accountName = accounts.firstOrNull { it.id == item.accountId }?.name
+                    val categoryName = categories.firstOrNull { it.id == item.categoryId }?.name
+                    SubscriptionTicket(
+                        name = item.name,
+                        amountMinor = item.amountMinor,
+                        subtitle = "${cycleLabel(item.cycle)} · ${accountName ?: "默认账户"} · ${categoryName ?: "其他"}",
+                        caption = dueLabel(item.nextDueEpochDay),
+                        categoryName = categoryName,
                         onClick = {
                             editing = item
                             showAdd = true
                         },
                         onDelete = { deleteTarget = item }
                     )
-                    if (index < subscriptions.lastIndex) {
-                        HorizontalDivider(color = LineSoft, thickness = 1.dp)
-                    }
                 }
             }
         }
@@ -173,9 +164,8 @@ fun SubscriptionScreen(
         Spacer(Modifier.height(14.dp))
         Text(
             "新增后，待扣账单会按到期日显示在概览里。到期提醒在设置里开启通知权限后生效。",
-            fontSize = 10.5.sp,
+            style = AppType.Caption,
             color = Faint,
-            lineHeight = 16.sp,
             modifier = Modifier.padding(horizontal = 2.dp)
         )
     }
@@ -243,69 +233,6 @@ fun SubscriptionScreen(
             },
             containerColor = Color(0xFF202023)
         )
-    }
-}
-
-@Composable
-private fun SubscriptionRow(
-    item: SubscriptionEntity,
-    accountName: String?,
-    categoryName: String?,
-    onClick: () -> Unit,
-    onDelete: () -> Unit
-) {
-    val icon = when {
-        item.name.contains("Claude", ignoreCase = true) -> Icons.Outlined.AutoAwesome
-        item.name.contains("Telegram", ignoreCase = true) -> Icons.Outlined.Send
-        else -> Icons.AutoMirrored.Outlined.ReceiptLong
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = 14.dp, end = 6.dp, top = 11.dp, bottom = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        val appIcon = rememberPackageIcon(subscriptionPackage(item.name))
-        if (appIcon != null) {
-            Image(
-                bitmap = appIcon,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(11.dp))
-            )
-        } else {
-            AppTile(icon = icon, tint = Amber, background = Amber.copy(alpha = 0.14f))
-        }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(item.name, fontSize = 13.sp, color = Ink)
-            Spacer(Modifier.height(2.dp))
-            Text(
-                "${cycleLabel(item.cycle)} · ${accountName ?: "默认账户"} · " +
-                    "${categoryName ?: "其他"} · ${dueLabel(item.nextDueEpochDay)}",
-                fontSize = 10.5.sp,
-                color = Faint,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Text(
-            formatMoney(item.amountMinor),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Ink
-        )
-        IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
-            Icon(
-                imageVector = Icons.Outlined.Delete,
-                contentDescription = "删除",
-                tint = Faint,
-                modifier = Modifier.size(16.dp)
-            )
-        }
     }
 }
 
@@ -403,7 +330,11 @@ private fun AddSubscriptionSheet(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                textStyle = TextStyle(fontSize = 15.sp, color = Ink),
+                textStyle = TextStyle(
+                    fontFamily = ShouzhangSans,
+                    fontSize = 15.sp,
+                    color = Ink
+                ),
                 cursorBrush = SolidColor(Ink),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -436,7 +367,11 @@ private fun AddSubscriptionSheet(
                     onValueChange = { amount = it },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    textStyle = TextStyle(fontSize = 15.sp, color = Ink),
+                    textStyle = TextStyle(
+                        fontFamily = ShouzhangNumeric,
+                        fontSize = 15.sp,
+                        color = Ink
+                    ),
                     cursorBrush = SolidColor(Ink),
                     modifier = Modifier.weight(1f),
                     decorationBox = { inner ->
@@ -503,6 +438,7 @@ private fun AddSubscriptionSheet(
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color.White.copy(alpha = 0.05f))
                     .clickable { showDatePicker = true }
@@ -596,14 +532,16 @@ private fun PickerChip(
     onClick: () -> Unit
 ) {
     Box(
-        Modifier
+        modifier = Modifier
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(
                 if (selected) Color.White.copy(alpha = 0.14f)
                 else Color.White.copy(alpha = 0.05f)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             label,
@@ -624,11 +562,13 @@ private fun CycleChip(
 ) {
     val isSelected = selected == value
     Box(
-        Modifier
+        modifier = Modifier
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(if (isSelected) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.05f))
             .clickable { onSelect(value) }
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             label,

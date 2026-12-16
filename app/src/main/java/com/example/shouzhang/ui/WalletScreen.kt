@@ -37,12 +37,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shouzhang.data.local.AccountEntity
+import com.example.shouzhang.ui.theme.AppType
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
 import com.example.shouzhang.ui.theme.Line
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Red
+import com.example.shouzhang.ui.theme.ShouzhangNumeric
 import com.example.shouzhang.ui.theme.Surface
 import com.example.shouzhang.ui.theme.White10
 import kotlin.math.abs
@@ -152,15 +154,12 @@ private fun NetCard(state: WalletUiState) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 (if (net < 0) "-" else "") + "¥${formatWhole(net)}",
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Bold,
-                color = Ink,
-                letterSpacing = (-1f).sp
+                style = AppType.AmountHero,
+                color = Ink
             )
             Text(
                 ".${formatCents(net)}",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+                style = AppType.AmountHeroFraction,
                 color = Ink,
                 modifier = Modifier.padding(bottom = 4.dp)
             )
@@ -250,6 +249,7 @@ private fun AccountRow(
             formatBalance(account.balanceMinor),
             fontSize = 13.5.sp,
             fontWeight = FontWeight.SemiBold,
+            fontFamily = ShouzhangNumeric,
             color = if (isDebt || account.balanceMinor < 0) Red else Ink
         )
     }

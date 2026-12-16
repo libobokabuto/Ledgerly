@@ -51,6 +51,7 @@ import com.example.shouzhang.data.BackupData
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
+import com.example.shouzhang.ui.theme.ShouzhangSans
 import com.example.shouzhang.ui.theme.Line
 import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Red
@@ -318,7 +319,7 @@ fun DataScreen(
                             passwordError = null
                         },
                         singleLine = true,
-                        textStyle = TextStyle(fontSize = 14.sp, color = Ink),
+        textStyle = TextStyle(fontFamily = ShouzhangSans, fontSize = 14.sp, color = Ink),
                         cursorBrush = SolidColor(Ink),
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),

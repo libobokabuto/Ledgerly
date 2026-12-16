@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,13 +39,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shouzhang.data.local.TransactionWithDetails
 import com.example.shouzhang.ui.theme.Amber
+import com.example.shouzhang.ui.theme.AppType
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
 import com.example.shouzhang.ui.theme.Line
-import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Positive
+import com.example.shouzhang.ui.theme.Radius
 import com.example.shouzhang.ui.theme.Red
+import com.example.shouzhang.ui.theme.ShouzhangNumeric
+import com.example.shouzhang.ui.theme.Spacing
 import com.example.shouzhang.ui.theme.Surface
 import java.time.LocalDate
 import java.util.Locale
@@ -98,18 +100,16 @@ fun CalendarScreen(
 
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            Text("支出", fontSize = 11.sp, color = Muted)
+            Text("支出", style = AppType.Caption, color = Muted)
             Text(
                 formatMoney(state.monthExpenseMinor),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = AppType.AmountTiny,
                 color = Ink
             )
-            Text("收入", fontSize = 11.sp, color = Muted)
+            Text("收入", style = AppType.Caption, color = Muted)
             Text(
                 formatMoney(state.monthIncomeMinor),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = AppType.AmountTiny,
                 color = Positive
             )
         }
@@ -133,14 +133,13 @@ fun CalendarScreen(
                 "${state.selectedDate.monthValue}月${state.selectedDate.dayOfMonth}日 " +
                     "${weekdayLabel(state.selectedDate)}" +
                     if (isToday) " · 今天" else "",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = AppType.SectionTitle,
                 color = Ink
             )
             Spacer(Modifier.weight(1f))
             Text(
                 formatMoney(state.dayExpenseMinor),
-                fontSize = 12.sp,
+                style = AppType.AmountTiny,
                 color = Muted
             )
         }
@@ -150,30 +149,21 @@ fun CalendarScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(Radius.lg))
                     .background(Surface)
-                    .border(1.dp, Line, RoundedCornerShape(18.dp))
+                    .border(1.dp, Line, RoundedCornerShape(Radius.lg))
                     .clickable(onClick = onAdd)
                     .padding(vertical = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("这天还没有记账", fontSize = 13.sp, color = Ink)
+                Text("这天还没有记账", style = AppType.Body, color = Ink)
                 Spacer(Modifier.height(3.dp))
-                Text("点这里记一笔", fontSize = 10.5.sp, color = Faint)
+                Text("点这里记一笔", style = AppType.Caption, color = Faint)
             }
         } else {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Surface)
-                    .border(1.dp, Line, RoundedCornerShape(18.dp))
-            ) {
-                state.dayTransactions.forEachIndexed { index, item ->
-                    DayTransactionRow(item) { onTransactionClick(item) }
-                    if (index < state.dayTransactions.lastIndex) {
-                        HorizontalDivider(color = LineSoft, thickness = 1.dp)
-                    }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                state.dayTransactions.forEach { item ->
+                    TransactionTicket(item) { onTransactionClick(item) }
                 }
             }
         }
@@ -188,10 +178,10 @@ private fun StepperButton(
 ) {
     Box(
         modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .size(48.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(Color.White.copy(alpha = 0.05f))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(10.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -199,7 +189,7 @@ private fun StepperButton(
             imageVector = icon,
             contentDescription = description,
             tint = Color(0xFFA5A7AE),
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(18.dp)
         )
     }
 }
@@ -303,6 +293,7 @@ private fun DayCell(
                 fontSize = 13.5.sp,
                 lineHeight = 16.sp,
                 fontWeight = if (today) FontWeight.SemiBold else FontWeight.Normal,
+                fontFamily = ShouzhangNumeric,
                 color = if (today) Red else Ink
             )
             if (amountMinor > 0) {
@@ -312,6 +303,7 @@ private fun DayCell(
                     fontSize = 8.sp,
                     lineHeight = 9.sp,
                     maxLines = 1,
+                    fontFamily = ShouzhangNumeric,
                     color = if (today) Red.copy(alpha = 0.75f) else Faint
                 )
             }
@@ -337,45 +329,6 @@ private fun DayCell(
                     .background(Amber)
             )
         }
-    }
-}
-
-@Composable
-private fun DayTransactionRow(
-    item: TransactionWithDetails,
-    onClick: () -> Unit
-) {
-    val tx = item.transaction
-    val title = tx.note.ifBlank { item.categoryName ?: "未分类" }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TransactionIcon(
-            note = tx.note,
-            categoryName = item.categoryName,
-            colorHex = item.categoryColor
-        )
-        Spacer(Modifier.size(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 13.sp, color = Ink)
-            Spacer(Modifier.height(2.dp))
-            Text(
-                "${transactionTimeLabel(tx.occurredAt)} · ${item.accountName ?: "未选账户"}",
-                fontSize = 10.5.sp,
-                color = Faint
-            )
-        }
-        Text(
-            formatSignedMoney(tx.amountMinor, tx.type == "EXPENSE"),
-            fontSize = 13.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (tx.type == "EXPENSE") Ink else Positive
-        )
     }
 }
 

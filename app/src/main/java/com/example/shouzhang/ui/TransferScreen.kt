@@ -49,6 +49,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shouzhang.data.local.AccountEntity
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
+import com.example.shouzhang.ui.theme.ShouzhangNumeric
+import com.example.shouzhang.ui.theme.ShouzhangSans
 import com.example.shouzhang.ui.theme.Line
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
@@ -118,13 +120,23 @@ fun TransferScreen(
                         amount = text.filter { it.isDigit() || it == '.' }.take(10)
                     },
                     singleLine = true,
-                    textStyle = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Ink),
+                textStyle = TextStyle(
+                    fontFamily = ShouzhangNumeric,
+                    fontSize = 34.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Ink
+                ),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     cursorBrush = SolidColor(Ink),
                     modifier = Modifier.weight(1f),
                     decorationBox = { inner ->
                         if (amount.isEmpty()) {
-                            Text("0.00", fontSize = 34.sp, color = Faint.copy(alpha = 0.6f))
+                Text(
+                    "0.00",
+                    fontSize = 34.sp,
+                    fontFamily = ShouzhangNumeric,
+                    color = Faint.copy(alpha = 0.6f)
+                )
                         }
                         inner()
                     }
@@ -144,7 +156,7 @@ fun TransferScreen(
                 value = note,
                 onValueChange = { note = it },
                 singleLine = true,
-                textStyle = TextStyle(fontSize = 13.sp, color = Ink),
+                textStyle = TextStyle(fontFamily = ShouzhangSans, fontSize = 13.sp, color = Ink),
                 cursorBrush = SolidColor(Ink),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -227,6 +239,7 @@ fun TransferScreen(
                             formatMoney(transfer.amountMinor),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
+                            fontFamily = ShouzhangNumeric,
                             color = Ink
                         )
                         IconButton(

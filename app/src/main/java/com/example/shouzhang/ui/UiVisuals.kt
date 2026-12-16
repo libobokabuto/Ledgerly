@@ -31,6 +31,20 @@ fun categoryIcon(name: String?): ImageVector = when (name) {
     else -> Icons.AutoMirrored.Outlined.ReceiptLong
 }
 
+/** Category icon when the category has a meaningful linear icon; null for generic/letter fallback. */
+fun categoryIconOrNull(name: String?): ImageVector? = when (name) {
+    "咖啡" -> Icons.Outlined.LocalCafe
+    "餐饮" -> Icons.Outlined.Restaurant
+    "交通" -> Icons.Outlined.DirectionsBus
+    "购物" -> Icons.Outlined.ShoppingBag
+    "居住" -> Icons.Outlined.Home
+    "工资", "奖金" -> Icons.Outlined.Payments
+    "退款" -> Icons.Outlined.Replay
+    "理财" -> Icons.Outlined.TrendingUp
+    "其他收入" -> Icons.Outlined.MoreHoriz
+    else -> null
+}
+
 fun accountIcon(type: String): ImageVector = when (type) {
     "SAVINGS" -> Icons.Outlined.AccountBalance
     "ALIPAY", "WECHAT" -> Icons.Outlined.AccountBalanceWallet

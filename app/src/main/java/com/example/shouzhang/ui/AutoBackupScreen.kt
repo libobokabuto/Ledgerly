@@ -72,6 +72,7 @@ import com.example.shouzhang.ui.theme.Amber
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
+import com.example.shouzhang.ui.theme.ShouzhangSans
 import com.example.shouzhang.ui.theme.Line
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
@@ -628,7 +629,7 @@ private fun PasswordField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        textStyle = TextStyle(fontSize = 14.sp, color = Ink),
+                textStyle = TextStyle(fontFamily = ShouzhangSans, fontSize = 14.sp, color = Ink),
         cursorBrush = SolidColor(Ink),
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),

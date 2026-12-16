@@ -49,6 +49,8 @@ import com.example.shouzhang.ui.theme.Amber
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
+import com.example.shouzhang.ui.theme.ShouzhangSans
+import com.example.shouzhang.ui.theme.ShouzhangNumeric
 import com.example.shouzhang.ui.theme.Line
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
@@ -181,7 +183,7 @@ fun BillImportScreen(
                     value = password,
                     onValueChange = { password = it },
                     singleLine = true,
-                    textStyle = TextStyle(fontSize = 14.sp, color = Ink),
+                textStyle = TextStyle(fontFamily = ShouzhangSans, fontSize = 14.sp, color = Ink),
                     cursorBrush = SolidColor(Ink),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -251,11 +253,11 @@ fun BillImportScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     Column {
                         Text("支出", fontSize = 10.sp, color = Faint)
-                        Text(formatMoney(data.expenseMinor), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                        Text(formatMoney(data.expenseMinor), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = ShouzhangNumeric, color = Ink)
                     }
                     Column {
                         Text("收入", fontSize = 10.sp, color = Faint)
-                        Text(formatMoney(data.incomeMinor), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Positive)
+                        Text(formatMoney(data.incomeMinor), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = ShouzhangNumeric, color = Positive)
                     }
                 }
                 if (data.firstOccurredAt != null && data.lastOccurredAt != null) {
@@ -331,6 +333,7 @@ fun BillImportScreen(
                                 formatSignedMoney(row.amountMinor, row.type == "EXPENSE"),
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
+                                fontFamily = ShouzhangNumeric,
                                 color = if (row.type == "EXPENSE") Ink else Positive
                             )
                         }
@@ -425,6 +428,7 @@ private fun DuplicateDecisionBlock(
                 formatSignedMoney(row.amountMinor, row.type == "EXPENSE"),
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold,
+                fontFamily = ShouzhangNumeric,
                 color = if (row.type == "EXPENSE") Ink else Positive
             )
         }

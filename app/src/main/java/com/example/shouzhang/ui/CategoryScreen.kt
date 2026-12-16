@@ -54,6 +54,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shouzhang.data.local.CategoryEntity
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
+import com.example.shouzhang.ui.theme.ShouzhangSans
 import com.example.shouzhang.ui.theme.Line
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
@@ -270,7 +271,7 @@ private fun CategoryEditSheet(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                textStyle = TextStyle(fontSize = 15.sp, color = Ink),
+        textStyle = TextStyle(fontFamily = ShouzhangSans, fontSize = 15.sp, color = Ink),
                 cursorBrush = SolidColor(Ink),
                 modifier = Modifier
                     .fillMaxWidth()

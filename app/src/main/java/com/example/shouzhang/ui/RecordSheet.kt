@@ -64,6 +64,8 @@ import com.example.shouzhang.ui.theme.Ink
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Positive
+import com.example.shouzhang.ui.theme.ShouzhangNumeric
+import com.example.shouzhang.ui.theme.ShouzhangSans
 import java.time.LocalDate
 import java.time.Instant
 import java.time.ZoneOffset
@@ -210,6 +212,7 @@ fun RecordSheet(
                     "¥",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.SemiBold,
+                    fontFamily = ShouzhangNumeric,
                     color = Muted,
                     modifier = Modifier.padding(bottom = 4.dp)
                 )
@@ -220,6 +223,7 @@ fun RecordSheet(
                         amount = text.filter { it.isDigit() || it == '.' }.take(8)
                     },
                     textStyle = TextStyle(
+                        fontFamily = ShouzhangNumeric,
                         fontSize = 40.sp,
                         fontWeight = FontWeight.Bold,
                         color = Ink,
@@ -235,13 +239,14 @@ fun RecordSheet(
                                 "0.00",
                                 fontSize = 40.sp,
                                 fontWeight = FontWeight.Bold,
+                                fontFamily = ShouzhangNumeric,
                                 color = Faint.copy(alpha = 0.6f)
                             )
                         }
                         innerTextField()
                     }
                 )
-                Text("CNY", fontSize = 10.5.sp, color = Faint)
+                Text("CNY", fontSize = 10.5.sp, fontFamily = ShouzhangNumeric, color = Faint)
             }
 
             Spacer(Modifier.height(12.dp))
@@ -363,7 +368,11 @@ fun RecordSheet(
                 BasicTextField(
                     value = note,
                     onValueChange = { note = it.take(30) },
-                    textStyle = TextStyle(fontSize = 12.sp, color = Ink),
+                    textStyle = TextStyle(
+                        fontFamily = ShouzhangSans,
+                        fontSize = 12.sp,
+                        color = Ink
+                    ),
                     singleLine = true,
                     cursorBrush = SolidColor(Blue),
                     modifier = Modifier.weight(1f),
@@ -525,6 +534,7 @@ private fun AccountChip(
         Text(
             text = balanceLabel,
             fontSize = 9.5.sp,
+            fontFamily = ShouzhangNumeric,
             color = if (selected) Color(0xFF0B0B0D).copy(alpha = 0.55f) else Color(0xFF777A83)
         )
     }

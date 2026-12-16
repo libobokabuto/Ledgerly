@@ -11,6 +11,7 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - [DECISIONS.md](DECISIONS.md)：产品、数据安全、导入、备份、发布的硬约束
 - [CHANGELOG.md](CHANGELOG.md)：版本记录
 - [MAIN_THREAD.md](MAIN_THREAD.md)：主线 / 执行对话协作方式和提示词
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)：内置字体与开源许可
 
 ## 运行 App
 
@@ -65,6 +66,7 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - [x] 周期账单可选扣款账户和分类，自动入账使用订阅自身引用，旧数据迁移自动修正失效引用
 - [x] 导入预览显示“疑似与手工记录重复 N 条”，列出候选手工流水，逐条选择跳过或仍然导入
 - [x] 本地自动备份：SAF 文件夹、每天 / 每周、保留最近 N 份、可选密码加密、失败提示
+- [x] 0.12 视觉地基（未发布）：内置 Noto Sans SC / Nunito 字体、统一字号层级与设计 token、票根卡片（横 / 纵）、MerchantIcon 兜底、低饱和分类色、顶部环境渐变（OLED 纯黑关闭）
 - [ ] 通知实时自动记账
 - [ ] 浅色主题
 

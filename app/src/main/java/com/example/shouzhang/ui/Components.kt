@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -27,7 +29,10 @@ import androidx.compose.ui.unit.sp
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
+import com.example.shouzhang.ui.theme.AppType
+import com.example.shouzhang.ui.theme.Sizes
 import com.example.shouzhang.ui.theme.White10
+import com.example.shouzhang.ui.theme.WarningColor
 
 @Composable
 fun RoundIconButton(
@@ -38,23 +43,30 @@ fun RoundIconButton(
 ) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(Sizes.touchTarget)
             .clip(CircleShape)
-            .background(if (emphasized) White10 else Color.White.copy(alpha = 0.06f))
-            .border(
-                width = 1.dp,
-                color = Color.White.copy(alpha = if (emphasized) 0.14f else 0.10f),
-                shape = CircleShape
-            )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = Color(0xFFE6E7EA),
-            modifier = Modifier.size(20.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(if (emphasized) White10 else Color.White.copy(alpha = 0.06f))
+                .border(
+                    width = 1.dp,
+                    color = Color.White.copy(alpha = if (emphasized) 0.14f else 0.10f),
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = Color(0xFFE6E7EA),
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }
 
@@ -68,27 +80,33 @@ fun SectionHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = Sizes.touchTarget)
             .padding(horizontal = 2.dp),
-        verticalAlignment = Alignment.Bottom
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = title,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = AppType.SectionTitle,
             color = Ink
         )
         Spacer(Modifier.weight(1f))
         if (action != null) {
-            Text(
-                text = action,
-                fontSize = 12.sp,
-                color = Blue,
-                modifier = Modifier.clickable { onAction?.invoke() }
-            )
+            Box(
+                modifier = Modifier
+                    .sizeIn(minWidth = Sizes.touchTarget, minHeight = Sizes.touchTarget)
+                    .clickable { onAction?.invoke() },
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Text(
+                    text = action,
+                    style = AppType.Label,
+                    color = Blue
+                )
+            }
         } else if (hint != null) {
             Text(
                 text = hint,
-                fontSize = 10.5.sp,
+                style = AppType.Micro,
                 color = Faint
             )
         }

@@ -59,6 +59,7 @@ import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.launch
 import com.example.shouzhang.ui.theme.Bg
+import com.example.shouzhang.ui.theme.AmbientGradient
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.BlueBright
 import com.example.shouzhang.ui.theme.Ink
@@ -112,7 +113,12 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     val categories by ledgerViewModel.categories.collectAsStateWithLifecycle()
     val accounts by ledgerViewModel.accounts.collectAsStateWithLifecycle()
 
-    Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Bg)
+    ) {
+    AmbientGradient(Modifier.align(Alignment.TopCenter))
     if (showSubscriptions) {
         SubscriptionScreen(
             onBack = { showSubscriptions = false },
@@ -209,7 +215,6 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Bg)
     ) {
         Box(
             Modifier
@@ -385,6 +390,11 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                         Toast.makeText(context, "删除失败", Toast.LENGTH_SHORT).show()
                     }
                 }
+            },
+            onAddAnother = {
+                detailItem = null
+                editingItem = null
+                showRecord = true
             }
         )
     }

@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shouzhang.ui.theme.Amber
+import com.example.shouzhang.ui.theme.AppType
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
@@ -52,6 +53,7 @@ import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Positive
 import com.example.shouzhang.ui.theme.Surface
 import com.example.shouzhang.ui.theme.SurfaceHigh
+import com.example.shouzhang.ui.theme.ShouzhangNumeric
 import java.time.LocalDate
 import kotlin.math.abs
 
@@ -206,15 +208,12 @@ private fun SummaryCard(state: ReportUiState, today: LocalDate) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 "¥${formatWhole(state.expenseMinor)}",
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Bold,
-                color = Ink,
-                letterSpacing = (-1f).sp
+                style = AppType.AmountHero,
+                color = Ink
             )
             Text(
                 ".${formatCents(state.expenseMinor)}",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+                style = AppType.AmountHeroFraction,
                 color = Ink,
                 modifier = Modifier.padding(bottom = 4.dp)
             )
@@ -293,7 +292,13 @@ private fun Stat(
     Column(modifier) {
         Text(label, fontSize = 10.sp, color = Faint)
         Spacer(Modifier.height(3.dp))
-        Text(value, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = color)
+        Text(
+            value,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = ShouzhangNumeric,
+            color = color
+        )
     }
 }
 
@@ -359,6 +364,7 @@ private fun CategoryCard(state: ReportUiState) {
                                 formatMoney(slice.amountMinor),
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
+                                fontFamily = ShouzhangNumeric,
                                 color = Ink
                             )
                         }
@@ -408,7 +414,13 @@ private fun Donut(
             } else {
                 0
             }
-            Text("$percent%", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text(
+                "$percent%",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = ShouzhangNumeric,
+                color = Ink
+            )
             Text(top?.name ?: "暂无", fontSize = 9.5.sp, color = Faint)
         }
     }
@@ -557,6 +569,7 @@ private fun MerchantCard(state: ReportUiState) {
                         formatMoney(merchant.amountMinor),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
+                        fontFamily = ShouzhangNumeric,
                         color = Ink
                     )
                 }

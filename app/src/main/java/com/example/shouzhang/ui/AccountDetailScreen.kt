@@ -37,6 +37,7 @@ import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Positive
 import com.example.shouzhang.ui.theme.Red
+import com.example.shouzhang.ui.theme.ShouzhangNumeric
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -115,6 +116,7 @@ fun AccountDetailScreen(
                     formatBalance(account.balanceMinor),
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
+                    fontFamily = ShouzhangNumeric,
                     color = if (account.balanceMinor < 0) Red else Ink
                 )
                 Spacer(Modifier.height(4.dp))
@@ -168,6 +170,7 @@ fun AccountDetailScreen(
                             (if (isOut) "-" else "+") + formatMoney(transfer.amountMinor),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
+                            fontFamily = ShouzhangNumeric,
                             color = if (isOut) Ink else Positive
                         )
                     }
@@ -253,6 +256,7 @@ private fun AccountTransactionRow(
             formatSignedMoney(tx.amountMinor, isExpense),
             fontSize = 13.5.sp,
             fontWeight = FontWeight.SemiBold,
+            fontFamily = ShouzhangNumeric,
             color = if (isExpense) Ink else Positive
         )
     }
