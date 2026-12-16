@@ -157,6 +157,7 @@
 
 ### 0.12-UI-06 发布记录（2026-12-16）
 
+- 主线验收（2026-12-16）：通过。核对 tag `0.12` 指向提交 `3d1f475`、`versionName 0.12 / versionCode 6`、本地 APK SHA-256 与 Release 资产 digest 一致、签名证书与 0.11 相同、`releases/latest` 为 `0.12`、CHANGELOG / README / ROADMAP 已更新。
 - 状态：✅ 已完成并发布。`versionName 0.12` / `versionCode 6`；tag `0.12`；Release：https://github.com/libobokabuto/Ledgerly/releases/tag/0.12
 - 产物：`dist/shouzhang-0.12.apk`（10,687,431 字节，约 10.7 MB）与 `dist/shouzhang-0.12.apk.sha256`；SHA-256 `54badadcf343cae1d06125ce5e0ac63c1efb8b58a5d8469846a49071af5a6eaf`；签名沿用本地 release keystore，证书 SHA-256 与 0.10 / 0.11 相同（`12fc5f326955a909fa68edfaa6b4bb22976c3c951863c53978d716c5a273578e`）
 - Release 资产：https://github.com/libobokabuto/Ledgerly/releases/download/0.12/shouzhang-0.12.apk 与 https://github.com/libobokabuto/Ledgerly/releases/download/0.12/shouzhang-0.12.apk.sha256
