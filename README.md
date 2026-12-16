@@ -2,12 +2,14 @@
 
 Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱包四个 Tab 都已接 Room；记一笔会入库，并同步扣减账户余额。
 
+当前公开版本：**0.12**（versionCode 6，GitHub Release tag `0.12`）。
+
 - **Android App**：`app/`，Kotlin + Compose
 - **HTML 设计原型**：`android/`，完整四屏视觉稿，见文末
 
 ## 项目文档
 
-- [ROADMAP.md](ROADMAP.md)：版本计划、0.11 / 0.12 待办和验收
+- [ROADMAP.md](ROADMAP.md)：版本计划、0.12 发布记录与后续计划
 - [DECISIONS.md](DECISIONS.md)：产品、数据安全、导入、备份、发布的硬约束
 - [CHANGELOG.md](CHANGELOG.md)：版本记录
 - [MAIN_THREAD.md](MAIN_THREAD.md)：主线 / 执行对话协作方式和提示词
@@ -24,11 +26,13 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 ## 下载 / 分享 APK
 
-- 文件：[shouzhang-0.11.apk](dist/shouzhang-0.11.apk)
+- 下载：[shouzhang-0.12.apk](https://github.com/libobokabuto/Ledgerly/releases/download/0.12/shouzhang-0.12.apk)（约 10.7 MB；本地产物在 `dist/`，APK 不提交到仓库）
+- 校验：[shouzhang-0.12.apk.sha256](dist/shouzhang-0.12.apk.sha256)
 - 直接把 APK 发微信 / QQ / 数据线传到手机，允许“安装未知应用”即可
 - 同签名的覆盖安装会保留数据；卸载会清空数据，先导出备份
 - 本地 debug 与 release 使用同一把签名 key，可互相覆盖；正式分发仍请使用 release APK
-- GitHub Release：https://github.com/libobokabuto/Ledgerly/releases/tag/0.11
+- GitHub Release：https://github.com/libobokabuto/Ledgerly/releases/tag/0.12
+- 0.11 用户首次升级到 0.12 需手动下载安装一次 APK；0.12 起支持应用内更新检查
 - 签名密钥在本地 `keystore/shouzhang-release.jks`（不提交），丢失后无法覆盖更新
 
 ## 当前进度
@@ -67,26 +71,27 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - [x] 周期账单可选扣款账户和分类，自动入账使用订阅自身引用，旧数据迁移自动修正失效引用
 - [x] 导入预览显示“疑似与手工记录重复 N 条”，列出候选手工流水，逐条选择跳过或仍然导入
 - [x] 本地自动备份：SAF 文件夹、每天 / 每周、保留最近 N 份、可选密码加密、失败提示
-- [x] 0.12 视觉地基（未发布）：内置 Noto Sans SC / Nunito 字体、统一字号层级与设计 token、票根卡片（横 / 纵）、MerchantIcon 兜底、低饱和分类色、顶部环境渐变（OLED 纯黑关闭）
-- [x] 0.12 钱包、账户详情与记一笔视觉升级（未发布）：银行卡式渐变账户卡与叠卡、转账票根、记一笔弹层重排
-- [x] 0.12 概览升级（未发布）：下一笔待扣票根主视觉与 7 天刻度、已花 / 预算还剩分段条、本周柱图、净资产 / 待扣信息卡、本地洞察
-- [x] 0.12 报告升级（未发布）：月 / 年摘要与同期对比、预算与每日可花、6 / 12 个月柱图与预计斜纹、多色分类环图、商户排行、本地洞察
-- [x] 0.12 应用内更新检查（未发布）：启动时检查 GitHub Release，提示“发现 0.12”，下载 APK 并校验 SHA-256，调起系统安装器由用户确认覆盖安装
-- [x] 0.12 图标、品牌与收尾（未发布）：统一 Tabler 线性图标、114 个内置品牌图标（已安装 App 优先、本地关键字匹配、分类 / 字母兜底）、统一空状态与下一步按钮、轻量动效与 48dp 点击区域、Noto Sans SC 子集裁剪（约 4.2 MB）、记一笔保存按钮固定在底部
+- [x] 0.12 视觉地基：内置 Noto Sans SC / Nunito 字体、统一字号层级与设计 token、票根卡片（横 / 纵）、MerchantIcon 兜底、低饱和分类色、顶部环境渐变（OLED 纯黑关闭）
+- [x] 0.12 钱包、账户详情与记一笔视觉升级：银行卡式渐变账户卡与叠卡、转账票根、记一笔弹层重排
+- [x] 0.12 概览升级：下一笔待扣票根主视觉与 7 天刻度、已花 / 预算还剩分段条、本周柱图、净资产 / 待扣信息卡、本地洞察
+- [x] 0.12 报告升级：月 / 年摘要与同期对比、预算与每日可花、6 / 12 个月柱图与预计斜纹、多色分类环图、商户排行、本地洞察
+- [x] 0.12 应用内更新检查：启动时检查 GitHub Release，提示“发现 0.12”，下载 APK 并校验 SHA-256，调起系统安装器由用户确认覆盖安装
+- [x] 0.12 图标、品牌与收尾：统一 Tabler 线性图标、114 个内置品牌图标（已安装 App 优先、本地关键字匹配、分类 / 字母兜底）、统一空状态与下一步按钮、轻量动效与 48dp 点击区域、Noto Sans SC 子集裁剪（约 4.2 MB）、记一笔保存按钮固定在底部
+- [x] 0.12 正式发布：versionName 0.12 / versionCode 6，tag `0.12`，Release 资产可未登录下载
 - [ ] 通知实时自动记账
 - [ ] 浅色主题
 
-> 以下 0.12 截图为**未发布版本**预览：当前工作区 `versionName` 仍为 `0.11` / `versionCode 5`，发布 0.12 后以正式 Release 截图为准。
+> 以下 0.12 截图为 0.12 发布版本（versionName 0.12 / versionCode 6）。
 
-![概览（0.12 未发布）](screenshots/0.12-ui-05-final/overview-top.png)
+![概览](screenshots/0.12-ui-05-final/overview-top.png)
 
 ![日历](screenshots/phone-final3-calendar.png)
 
-![报告（0.12 未发布）](screenshots/0.12-ui-05-final/report-month-top.png)
+![报告](screenshots/0.12-ui-05-final/report-month-top.png)
 
-![钱包（0.12 未发布）](screenshots/0.12-ui-05-final/wallet-top.png)
+![钱包](screenshots/0.12-ui-05-final/wallet-top.png)
 
-![记一笔（0.12 未发布）](screenshots/0.12-ui-05-final/record-sheet.png)
+![记一笔](screenshots/0.12-ui-05-final/record-sheet.png)
 
 ![来源与付款账户](screenshots/phone-record-source.png)
 
@@ -94,7 +99,7 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 ![流水详情](screenshots/phone-transaction-detail.png)
 
-![全部流水（0.12 未发布）](screenshots/0.12-ui-05-final/transactions-top.png)
+![全部流水](screenshots/0.12-ui-05-final/transactions-top.png)
 
 ![收入](screenshots/phone-record-income2.png)
 
@@ -126,7 +131,7 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 ![App 图标](screenshots/app-icon.png)
 
-![周期账单（0.12 未发布）](screenshots/0.12-ui-05-final/subscriptions-top.png)
+![周期账单](screenshots/0.12-ui-05-final/subscriptions-top.png)
 
 ![真实商户图标](screenshots/phone-merchant-icons.png)
 
