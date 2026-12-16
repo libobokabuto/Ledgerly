@@ -103,6 +103,7 @@
 
 ### 0.12-UI-03 验收记录（2026-12-16）
 
+- 主线验收（2026-12-16）：通过。核对 commit `e5ed4a6`、37/37 单测、13/13 仪器测试、debug / release 构建与概览截图；范围未超出概览，未新增权限或数据层改动。
 - 改动仅限概览：`OverviewScreen`、`LedgerViewModel` 概览统计、`ShouzhangApp` 的预算入口，以及新增纯本地统计 `OverviewMath.kt` 与对应单测；未改报告、钱包、账户详情、记一笔、周期账单逻辑，未改数据库 / migration / 余额 / 导入 / 备份，未新增权限或网络依赖。
 - 概览新增：下一笔待扣票根叠卡 + 未来 7 天日期刻度（无周期账单时显示引导空状态，可点去创建）；月摘要大数字 + 已花 / 预算还剩分段条（未设预算时显示去设置，不编造数字）；本周 7 天支出柱图；净资产与本月剩余待扣信息卡；1–3 条本地洞察（预算剩余 / 每天可花、与上月同期对比、固定待扣；数据不足显示空状态）；保留随手记、待扣账单、最近记账。
 - 数值口径：月支出按本地交易日期落在当月的 `EXPENSE.amountBaseMinor` 合计；预算剩余 = 本月预算 − 本月支出；每天可花 = 预算剩余 ÷ 当月剩余天数（含今天）向下取整；本周按周一到周日、本地交易日期分桶；净资产 = 未归档本地账户余额合计；本月剩余待扣 = 下次扣款日在今天至月底的启用周期账单合计（“待扣账单”列表仍显示本月全部待到期的周期账单）；上月同期 = 上月 1 日至同一天（按上月天数截断）的支出合计。
@@ -111,6 +112,7 @@
 
 ### 0.12-UPD-01 验收记录（2026-12-16）
 
+- 主线验收（2026-12-16）：通过。核对 commit `44a3b6a`、56/56 单测、15/15 仪器测试、debug / release 构建与更新流程截图；确认仅在 debug 源集有 mock 入口、release dex 不含 `DebugUpdateMockProvider` 和调试文案，新增权限仅 `INTERNET` / `REQUEST_INSTALL_PACKAGES` 与 FileProvider，未改数据层。
 - 改动：新增 `update/` 包（版本比较、Release 解析、资产选择、`.sha256` 解析、GitHub-only HTTPS 抓取、APK 下载校验、偏好存储、更新 ViewModel）；设置 / 关于新增“检查更新”入口和结果；新增更新弹层（下载并安装 / 稍后 / 跳过此版本）；`AndroidManifest.xml` 新增 `INTERNET`、`REQUEST_INSTALL_PACKAGES` 权限与 FileProvider（`com.example.shouzhang.fileprovider`，仅暴露应用私有 `files/updates`）；未改数据库 / migration / 账本逻辑，未改 versionName / versionCode（仍 0.11 / 5），CHANGELOG 未改。
 - 行为：启动时在 `ShouzhangApp` 异步检查 GitHub `releases/latest`，不阻塞首屏，无网 / 超时 / 限流 / 资产缺失静默；设置页手动检查显示“已是最新版本”或错误原因；发现更高版本显示“发现 X.Y”，可下载并安装 / 稍后 / 跳过此版本；跳过版本与上次检查时间存于 `shouzhang_update` SharedPreferences，同一版本不再主动提示，更高版本再提示；只下载该 Release 的 APK 与同名 `.sha256` 资产，先校验后调起系统安装器，缺少 / 格式错误 / 不一致均拒绝并提示；下载到应用私有目录，通过 FileProvider + 系统安装器由用户确认覆盖安装；未授权“安装未知应用”时跳转系统设置，授权返回后重试；不静默安装、不卸载、不清空数据。
 - 网络与安全：只访问 `api.github.com` 的最新 Release API 与 `github.com` / `*.githubusercontent.com` 的 Release 资产，逐跳校验 HTTPS 与 GitHub 域名；不携带 token，不上传账本或设备数据；测试 / mock 入口只存在于 debug 源集（`DebugUpdateMockProvider`、调试行），release 源集为无入口 stub；已用 dexdump 检查 release APK 不含 `DebugUpdateMockProvider` 类或“调试：模拟”文案。
