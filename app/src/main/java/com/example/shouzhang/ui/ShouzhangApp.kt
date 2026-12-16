@@ -241,6 +241,18 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                     showBudget = false
                     showCategories = false
                     showSubscriptions = true
+                },
+                onOpenBudget = {
+                    showSubscriptions = false
+                    showAccounts = false
+                    showData = false
+                    showBookkeeping = false
+                    showCategories = false
+                    showTransfer = false
+                    showBillImport = false
+                    showAutoBackup = false
+                    showBudget = true
+                    showSettings = true
                 }
             )
 

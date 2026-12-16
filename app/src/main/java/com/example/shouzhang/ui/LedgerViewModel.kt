@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.shouzhang.data.LedgerRepository
+import com.example.shouzhang.data.local.BudgetEntity
 import com.example.shouzhang.data.local.LedgerDatabase
 import com.example.shouzhang.data.local.SubscriptionEntity
 import com.example.shouzhang.data.local.TransactionEntity
@@ -25,6 +26,19 @@ data class OverviewUiState(
     val balanceMinor: Long = 0,
     val transactionCount: Int = 0,
     val budgetMinor: Long = 0,
+    val budgetRemainingMinor: Long = 0,
+    val dailySpendableMinor: Long = 0,
+    val daysLeftInMonth: Int = 0,
+    val weekDays: List<WeekExpenseDay> = emptyList(),
+    val weekTotalMinor: Long = 0,
+    val netAssetsMinor: Long = 0,
+    val accountCount: Int = 0,
+    val upcomingSubCount: Int = 0,
+    val upcomingTotalMinor: Long = 0,
+    val nextSubscription: SubscriptionEntity? = null,
+    val dueDaysNext7: Set<Long> = emptySet(),
+    val monthToDateExpenseMinor: Long = 0,
+    val previousMonthSamePeriodMinor: Long = 0,
     val recent: List<TransactionWithDetails> = emptyList(),
     val subscriptions: List<SubscriptionEntity> = emptyList(),
     val dueCount: Int = 0,
@@ -35,15 +49,36 @@ data class OverviewUiState(
     val quickAmounts: Map<String, Long> = emptyMap()
 )
 
+private data class OverviewInputs(
+    val monthTransactions: List<TransactionEntity>,
+    val weekTransactions: List<TransactionEntity>,
+    val previousPeriodTransactions: List<TransactionEntity>,
+    val recent: List<TransactionWithDetails>,
+    val budget: BudgetEntity?
+)
+
 class LedgerViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = LedgerRepository(LedgerDatabase.get(application))
 
     private val today = LocalDate.now()
     private val yearMonth = YearMonth.from(today)
     private val zone = ZoneId.systemDefault()
-    private val monthStart = yearMonth.atDay(1)
+    private val monthStartDate = yearMonth.atDay(1)
+    private val monthStart = monthStartDate
         .atStartOfDay(zone).toInstant().toEpochMilli()
     private val monthEnd = yearMonth.plusMonths(1).atDay(1)
+        .atStartOfDay(zone).toInstant().toEpochMilli()
+    private val weekStartDate = startOfWeek(today)
+    private val weekStart = weekStartDate.atStartOfDay(zone).toInstant().toEpochMilli()
+    private val weekEnd = weekStartDate.plusDays(7)
+        .atStartOfDay(zone).toInstant().toEpochMilli()
+    private val previousMonth = yearMonth.minusMonths(1)
+    private val previousPeriodEndDate = previousMonth.atDay(
+        minOf(today.dayOfMonth, previousMonth.lengthOfMonth())
+    )
+    private val previousPeriodStart = previousMonth.atDay(1)
+        .atStartOfDay(zone).toInstant().toEpochMilli()
+    private val previousPeriodEnd = previousPeriodEndDate.plusDays(1)
         .atStartOfDay(zone).toInstant().toEpochMilli()
 
     val categories = repository.categories.stateIn(
@@ -59,17 +94,37 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
     )
 
     private val monthTransactions = repository.observeMonth(monthStart, monthEnd)
+    private val weekTransactions = repository.observeMonth(weekStart, weekEnd)
+    private val previousPeriodTransactions = repository.observeMonth(
+        previousPeriodStart,
+        previousPeriodEnd
+    )
     private val recentTransactions = repository.observeRecent(3)
     private val budget = repository.observeBudget(yearMonth.toString())
     private val subscriptions = repository.subscriptions
 
     val uiState = combine(
-        monthTransactions,
-        recentTransactions,
-        budget,
+        combine(
+            monthTransactions,
+            weekTransactions,
+            previousPeriodTransactions,
+            recentTransactions,
+            budget
+        ) { transactions, week, previous, recent, currentBudget ->
+            OverviewInputs(
+                monthTransactions = transactions,
+                weekTransactions = week,
+                previousPeriodTransactions = previous,
+                recent = recent,
+                budget = currentBudget
+            )
+        },
         subscriptions,
         accounts
-    ) { transactions, recent, currentBudget, subs, accountList ->
+    ) { inputs, subs, accountList ->
+        val transactions = inputs.monthTransactions
+        val recent = inputs.recent
+        val currentBudget = inputs.budget
         val expense = transactions
             .filter { it.type == "EXPENSE" }
             .sumOf { it.amountBaseMinor }
@@ -77,9 +132,13 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
             .filter { it.type == "INCOME" }
             .sumOf { it.amountBaseMinor }
 
-        val dueSubs = subs.filter {
+        val monthSubs = subs.filter {
             YearMonth.from(LocalDate.ofEpochDay(it.nextDueEpochDay)) == yearMonth
         }
+        val todayEpoch = today.toEpochDay()
+        val tomorrowEpoch = today.plusDays(1).toEpochDay()
+        // "本月剩余待扣" = 下次扣款日从今天到月底的周期账单。
+        val remainingSubs = monthSubs.filter { it.nextDueEpochDay >= todayEpoch }
         val quickAmounts = recent
             .filter { it.transaction.type == "EXPENSE" }
             .groupBy { it.categoryName ?: "" }
@@ -87,20 +146,57 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
                 items.maxByOrNull { it.transaction.occurredAt }
                     ?.transaction?.amountBaseMinor ?: 0L
             }
-
+        val budgetMinor = currentBudget?.amountMinor ?: 0L
+        val remainingBudget = budgetMinor - expense
+        val daysLeft = daysLeftInMonth(today)
+        val monthToDateExpense = expenseInDateRange(
+            transactions = transactions,
+            startInclusive = monthStartDate,
+            endInclusive = today,
+            zone = zone
+        )
+        val previousSamePeriodExpense = expenseInDateRange(
+            transactions = inputs.previousPeriodTransactions,
+            startInclusive = previousMonth.atDay(1),
+            endInclusive = previousPeriodEndDate,
+            zone = zone
+        )
+        val weekDays = weeklyExpenseDays(
+            transactions = inputs.weekTransactions,
+            weekStart = weekStartDate,
+            zone = zone
+        )
+        val upcomingSubTotal = remainingSubs.sumOf { it.amountMinor }
+        val dueDaysNext7 = subs.asSequence()
+            .map { it.nextDueEpochDay }
+            .filter { it in todayEpoch..(todayEpoch + 6) }
+            .toSet()
         OverviewUiState(
             monthLabel = "${yearMonth.monthValue}月",
             expenseMinor = expense,
             incomeMinor = income,
             balanceMinor = income - expense,
             transactionCount = transactions.count { it.type == "EXPENSE" },
-            budgetMinor = currentBudget?.amountMinor ?: 0,
+            budgetMinor = budgetMinor,
+            budgetRemainingMinor = remainingBudget,
+            dailySpendableMinor = dailySpendableMinor(remainingBudget, daysLeft),
+            daysLeftInMonth = daysLeft,
+            weekDays = weekDays,
+            weekTotalMinor = weekDays.sumOf { it.amountMinor },
+            netAssetsMinor = accountList.sumOf { it.balanceMinor },
+            accountCount = accountList.size,
+            upcomingSubCount = remainingSubs.size,
+            upcomingTotalMinor = upcomingSubTotal,
+            nextSubscription = subs.firstOrNull(),
+            dueDaysNext7 = dueDaysNext7,
+            monthToDateExpenseMinor = monthToDateExpense,
+            previousMonthSamePeriodMinor = previousSamePeriodExpense,
             recent = recent,
-            subscriptions = dueSubs.take(2),
-            dueCount = dueSubs.size,
-            dueTotalMinor = dueSubs.sumOf { it.amountMinor },
-            tomorrowCount = dueSubs.count {
-                LocalDate.ofEpochDay(it.nextDueEpochDay) == today.plusDays(1)
+            subscriptions = monthSubs.take(2),
+            dueCount = monthSubs.size,
+            dueTotalMinor = upcomingSubTotal,
+            tomorrowCount = monthSubs.count {
+                it.nextDueEpochDay == tomorrowEpoch
             },
             negativeCount = accountList.count { it.balanceMinor < 0 },
             debtTotalMinor = accountList.filter { it.balanceMinor < 0 }
@@ -110,7 +206,13 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
-        OverviewUiState(monthLabel = "${yearMonth.monthValue}月")
+        OverviewUiState(
+            monthLabel = "${yearMonth.monthValue}月",
+            daysLeftInMonth = daysLeftInMonth(today),
+            weekDays = (0L..6L).map { offset ->
+                WeekExpenseDay(weekStartDate.plusDays(offset), 0L)
+            }
+        )
     )
 
     init {
