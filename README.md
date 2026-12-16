@@ -5,6 +5,13 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - **Android App**：`app/`，Kotlin + Compose
 - **HTML 设计原型**：`android/`，完整四屏视觉稿，见文末
 
+## 项目文档
+
+- [ROADMAP.md](ROADMAP.md)：版本计划、0.11 / 0.12 待办和验收
+- [DECISIONS.md](DECISIONS.md)：产品、数据安全、导入、备份、发布的硬约束
+- [CHANGELOG.md](CHANGELOG.md)：版本记录
+- [MAIN_THREAD.md](MAIN_THREAD.md)：主线 / 执行对话协作方式和提示词
+
 ## 运行 App
 
 1. 用 Android Studio 打开本目录
