@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,11 +61,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shouzhang.data.local.SubscriptionEntity
+import com.example.shouzhang.data.local.AccountEntity
+import com.example.shouzhang.data.local.CategoryEntity
 import com.example.shouzhang.ui.theme.Amber
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.Faint
@@ -86,6 +91,8 @@ fun SubscriptionScreen(
     viewModel: SubscriptionViewModel = viewModel()
 ) {
     val subscriptions by viewModel.subscriptions.collectAsStateWithLifecycle()
+    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<SubscriptionEntity?>(null) }
     var deleteTarget by remember { mutableStateOf<SubscriptionEntity?>(null) }
@@ -148,6 +155,8 @@ fun SubscriptionScreen(
                 subscriptions.forEachIndexed { index, item ->
                     SubscriptionRow(
                         item = item,
+                        accountName = accounts.firstOrNull { it.id == item.accountId }?.name,
+                        categoryName = categories.firstOrNull { it.id == item.categoryId }?.name,
                         onClick = {
                             editing = item
                             showAdd = true
@@ -174,14 +183,23 @@ fun SubscriptionScreen(
     if (showAdd) {
         AddSubscriptionSheet(
             editing = editing,
+            accounts = accounts,
+            categories = categories,
             onDismiss = {
                 showAdd = false
                 editing = null
             },
-            onSave = { name, amountMinor, cycle, dueEpochDay ->
+            onSave = { name, amountMinor, cycle, dueEpochDay, accountId, categoryId ->
                 val current = editing
                 if (current == null) {
-                    viewModel.add(name, amountMinor, cycle, dueEpochDay)
+                    viewModel.add(
+                        name,
+                        amountMinor,
+                        cycle,
+                        dueEpochDay,
+                        accountId,
+                        categoryId
+                    )
                     onToast("已添加周期账单")
                 } else {
                     viewModel.update(
@@ -189,7 +207,9 @@ fun SubscriptionScreen(
                             name = name,
                             amountMinor = amountMinor,
                             cycle = cycle,
-                            nextDueEpochDay = dueEpochDay
+                            nextDueEpochDay = dueEpochDay,
+                            accountId = accountId,
+                            categoryId = categoryId
                         )
                     )
                     onToast("已保存周期账单")
@@ -229,6 +249,8 @@ fun SubscriptionScreen(
 @Composable
 private fun SubscriptionRow(
     item: SubscriptionEntity,
+    accountName: String?,
+    categoryName: String?,
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -262,9 +284,12 @@ private fun SubscriptionRow(
             Text(item.name, fontSize = 13.sp, color = Ink)
             Spacer(Modifier.height(2.dp))
             Text(
-                "${cycleLabel(item.cycle)} · ${dueLabel(item.nextDueEpochDay)}",
+                "${cycleLabel(item.cycle)} · ${accountName ?: "默认账户"} · " +
+                    "${categoryName ?: "其他"} · ${dueLabel(item.nextDueEpochDay)}",
                 fontSize = 10.5.sp,
-                color = Faint
+                color = Faint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
         Text(
@@ -288,8 +313,17 @@ private fun SubscriptionRow(
 @Composable
 private fun AddSubscriptionSheet(
     editing: SubscriptionEntity? = null,
+    accounts: List<AccountEntity>,
+    categories: List<CategoryEntity>,
     onDismiss: () -> Unit,
-    onSave: (name: String, amountMinor: Long, cycle: String, dueEpochDay: Long) -> Unit
+    onSave: (
+        name: String,
+        amountMinor: Long,
+        cycle: String,
+        dueEpochDay: Long,
+        accountId: Long,
+        categoryId: Long
+    ) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by remember(editing) { mutableStateOf(editing?.name ?: "") }
@@ -306,6 +340,30 @@ private fun AddSubscriptionSheet(
         )
     }
     var showDatePicker by remember { mutableStateOf(false) }
+    val expenseCategories = remember(categories) {
+        categories.filter { it.type == "EXPENSE" }
+    }
+    var accountId by remember(editing) {
+        mutableStateOf(editing?.accountId?.takeIf { id -> accounts.any { it.id == id } })
+    }
+    var categoryId by remember(editing) {
+        mutableStateOf(
+            editing?.categoryId?.takeIf { id -> expenseCategories.any { it.id == id } }
+        )
+    }
+
+    LaunchedEffect(accounts, editing) {
+        if (accountId == null || accounts.none { it.id == accountId }) {
+            accountId = accounts.maxByOrNull { it.balanceMinor }?.id
+                ?: accounts.firstOrNull()?.id
+        }
+    }
+    LaunchedEffect(expenseCategories, editing) {
+        if (categoryId == null || expenseCategories.none { it.id == categoryId }) {
+            categoryId = expenseCategories.firstOrNull { it.name == "其他" }?.id
+                ?: expenseCategories.firstOrNull()?.id
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -327,6 +385,7 @@ private fun AddSubscriptionSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 20.dp)
         ) {
@@ -399,6 +458,46 @@ private fun AddSubscriptionSheet(
             }
 
             Spacer(Modifier.height(12.dp))
+            Text("扣款账户", fontSize = 10.5.sp, color = Muted)
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (accounts.isEmpty()) {
+                    Text("账户加载中…", fontSize = 11.sp, color = Faint)
+                } else {
+                    accounts.forEach { account ->
+                        PickerChip(
+                            label = account.name,
+                            selected = accountId == account.id,
+                            onClick = { accountId = account.id }
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Text("分类", fontSize = 10.5.sp, color = Muted)
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (expenseCategories.isEmpty()) {
+                    Text("分类加载中…", fontSize = 11.sp, color = Faint)
+                } else {
+                    expenseCategories.forEach { category ->
+                        PickerChip(
+                            label = category.name,
+                            selected = categoryId == category.id,
+                            onClick = { categoryId = category.id }
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
             Text("下次扣款", fontSize = 10.5.sp, color = Muted)
             Spacer(Modifier.height(6.dp))
             Row(
@@ -434,10 +533,21 @@ private fun AddSubscriptionSheet(
                     .background(Color(0xFFE9E9EC))
                     .clickable {
                         val amountMinor = parseMoneyToMinor(amount) ?: 0L
+                        val selectedAccountId = accountId
+                        val selectedCategoryId = categoryId
                         when {
                             name.isBlank() -> Unit
                             amountMinor <= 0 -> Unit
-                            else -> onSave(name, amountMinor, cycle, dueDate.toEpochDay())
+                            selectedAccountId == null -> Unit
+                            selectedCategoryId == null -> Unit
+                            else -> onSave(
+                                name,
+                                amountMinor,
+                                cycle,
+                                dueDate.toEpochDay(),
+                                selectedAccountId,
+                                selectedCategoryId
+                            )
                         }
                     },
                 contentAlignment = Alignment.Center
@@ -476,6 +586,32 @@ private fun AddSubscriptionSheet(
         ) {
             DatePicker(state = pickerState)
         }
+    }
+}
+
+@Composable
+private fun PickerChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(
+                if (selected) Color.White.copy(alpha = 0.14f)
+                else Color.White.copy(alpha = 0.05f)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Text(
+            label,
+            fontSize = 11.5.sp,
+            color = if (selected) Ink else Muted,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1
+        )
     }
 }
 

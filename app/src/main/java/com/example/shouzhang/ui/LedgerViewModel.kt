@@ -6,12 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.example.shouzhang.data.LedgerRepository
 import com.example.shouzhang.data.local.LedgerDatabase
 import com.example.shouzhang.data.local.SubscriptionEntity
+import com.example.shouzhang.data.local.TransactionEntity
 import com.example.shouzhang.data.local.TransactionWithDetails
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -124,16 +126,34 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         categoryId: Long,
         accountId: Long,
         note: String,
-        merchant: String = ""
+        merchant: String = "",
+        occurredAt: Long
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.addTransaction(type, amountMinor, categoryId, accountId, note, merchant)
+            repository.addTransaction(
+                type,
+                amountMinor,
+                categoryId,
+                accountId,
+                note,
+                merchant,
+                occurredAt
+            )
         }
     }
 
-    fun deleteTransaction(id: Long) {
+    fun deleteTransaction(id: Long, onDeleted: (TransactionEntity?) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.deleteTransaction(id)
+            val deleted = runCatching { repository.deleteTransaction(id) }.getOrNull()
+            withContext(Dispatchers.Main) { onDeleted(deleted) }
+        }
+    }
+
+    fun restoreDeletedTransaction(tx: TransactionEntity, onFinished: (Boolean) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val restored = runCatching { repository.restoreDeletedTransaction(tx) }
+                .getOrDefault(false)
+            withContext(Dispatchers.Main) { onFinished(restored) }
         }
     }
 
@@ -144,10 +164,20 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         categoryId: Long,
         accountId: Long,
         note: String,
-        merchant: String = ""
+        merchant: String = "",
+        occurredAt: Long
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.updateTransaction(id, type, amountMinor, categoryId, accountId, note, merchant)
+            repository.updateTransaction(
+                id,
+                type,
+                amountMinor,
+                categoryId,
+                accountId,
+                note,
+                merchant,
+                occurredAt
+            )
         }
     }
 

@@ -25,12 +25,18 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +57,7 @@ import com.example.shouzhang.widget.QuickRecord
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
+import kotlinx.coroutines.launch
 import com.example.shouzhang.ui.theme.Bg
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.BlueBright
@@ -83,9 +90,12 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     var showCategories by remember { mutableStateOf(false) }
     var showTransfer by remember { mutableStateOf(false) }
     var showBillImport by remember { mutableStateOf(false) }
+    var showAutoBackup by remember { mutableStateOf(false) }
     var accountDetailId by remember { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
     val hazeState = remember { HazeState() }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(QuickRecord.pending) {
         if (QuickRecord.pending) {
             QuickRecord.consume()
@@ -102,6 +112,7 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
     val categories by ledgerViewModel.categories.collectAsStateWithLifecycle()
     val accounts by ledgerViewModel.accounts.collectAsStateWithLifecycle()
 
+    Box(Modifier.fillMaxSize()) {
     if (showSubscriptions) {
         SubscriptionScreen(
             onBack = { showSubscriptions = false },
@@ -141,13 +152,21 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 onBack = { showBillImport = false },
                 onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
             )
+        } else if (showAutoBackup) {
+            AutoBackupScreen(
+                onBack = { showAutoBackup = false },
+                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+            )
         } else if (showData) {
             DataScreen(
                 onBack = { showData = false },
                 onOpenBillImport = { showBillImport = true },
+                onOpenAutoBackup = { showAutoBackup = true },
                 onReset = {
                     ledgerViewModel.resetToPersonalLedger()
                     showData = false
+                    showAutoBackup = false
+                    showBillImport = false
                     showSubscriptions = false
                     showSettings = false
                     tab = AppTab.Overview
@@ -168,6 +187,7 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 },
                 onOpenData = {
                     showSubscriptions = false
+                    showAutoBackup = false
                     showData = true
                 },
                 onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
@@ -241,6 +261,7 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                     showCategories = false
                     showTransfer = false
                     showBillImport = false
+                    showAutoBackup = false
                     showSettings = true
                 },
                 onManageAccounts = {
@@ -292,7 +313,7 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 showRecord = false
                 editingItem = null
             },
-            onSave = { type, amountMinor, categoryId, accountId, note, merchant ->
+            onSave = { type, amountMinor, categoryId, accountId, note, merchant, occurredAt ->
                 val editing = editingItem
                 if (editing != null) {
                     ledgerViewModel.updateTransaction(
@@ -302,11 +323,20 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                         categoryId,
                         accountId,
                         note,
-                        merchant
+                        merchant,
+                        occurredAt
                     )
                     Toast.makeText(context, "已保存修改", Toast.LENGTH_SHORT).show()
                 } else {
-                    ledgerViewModel.addTransaction(type, amountMinor, categoryId, accountId, note, merchant)
+                    ledgerViewModel.addTransaction(
+                        type,
+                        amountMinor,
+                        categoryId,
+                        accountId,
+                        note,
+                        merchant,
+                        occurredAt
+                    )
                     Toast.makeText(
                         context,
                         accounts.firstOrNull { it.id == accountId }?.let {
@@ -331,10 +361,55 @@ fun ShouzhangApp(ledgerViewModel: LedgerViewModel = viewModel()) {
                 showRecord = true
             },
             onDelete = {
-                ledgerViewModel.deleteTransaction(item.transaction.id)
                 detailItem = null
-                Toast.makeText(context, "已删除", Toast.LENGTH_SHORT).show()
+                ledgerViewModel.deleteTransaction(item.transaction.id) { deleted ->
+                    if (deleted != null) {
+                        scope.launch {
+                            val result = snackbarHostState.showSnackbar(
+                                message = "已删除这笔流水",
+                                actionLabel = "撤销",
+                                withDismissAction = false,
+                                duration = SnackbarDuration.Long
+                            )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                ledgerViewModel.restoreDeletedTransaction(deleted) { restored ->
+                                    Toast.makeText(
+                                        context,
+                                        if (restored) "已撤销删除，余额已恢复" else "撤销失败",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                        }
+                    } else {
+                        Toast.makeText(context, "删除失败", Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
+        )
+    }
+    }
+
+    val onMainTabs = !showSettings && !showSubscriptions && !showAccounts &&
+        !showTransactions && accountDetailId == null
+    SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                bottom = if (onMainTabs) 92.dp else 18.dp
+            )
+    ) { data ->
+        Snackbar(
+            snackbarData = data,
+            shape = RoundedCornerShape(14.dp),
+            containerColor = Color(0xFF252528),
+            contentColor = Ink,
+            actionColor = BlueBright,
+            dismissActionContentColor = Muted
         )
     }
     }

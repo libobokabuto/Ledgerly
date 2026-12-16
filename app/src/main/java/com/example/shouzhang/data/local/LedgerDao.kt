@@ -98,6 +98,24 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): TransactionEntity?
 
+    @Query(
+        "SELECT t.*, c.name AS categoryName, c.colorHex AS categoryColor, " +
+            "a.name AS accountName " +
+            "FROM transactions t " +
+            "LEFT JOIN categories c ON c.id = t.categoryId " +
+            "LEFT JOIN accounts a ON a.id = t.accountId " +
+            "WHERE t.importHash IS NULL AND t.type = :type AND t.amountMinor = :amountMinor " +
+            "AND t.accountId = :accountId AND t.occurredAt >= :start AND t.occurredAt <= :end " +
+            "ORDER BY t.occurredAt DESC"
+    )
+    suspend fun getManualCandidates(
+        type: String,
+        amountMinor: Long,
+        accountId: Long,
+        start: Long,
+        end: Long
+    ): List<TransactionWithDetails>
+
     @Update
     suspend fun update(item: TransactionEntity)
 
@@ -157,6 +175,9 @@ interface SubscriptionDao {
 
     @Query("SELECT * FROM subscriptions WHERE isActive = 1")
     suspend fun getAllActive(): List<SubscriptionEntity>
+
+    @Query("SELECT COUNT(*) FROM subscriptions WHERE categoryId = :categoryId")
+    suspend fun countByCategory(categoryId: Long): Int
 
     @Query("SELECT * FROM subscriptions ORDER BY id")
     suspend fun getAll(): List<SubscriptionEntity>

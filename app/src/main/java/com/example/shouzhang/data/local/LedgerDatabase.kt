@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BudgetEntity::class,
         TransferEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class LedgerDatabase : RoomDatabase() {
@@ -62,6 +62,30 @@ abstract class LedgerDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // 0.10 及更早版本新增周期账单时，账户和分类被写死为 4 / 7。
+                // 用户换过账户或分类后这两个 id 可能失效，升级时回退到可用默认值；
+                // 仍然有效的选择不改动，避免破坏用户已有周期账单。
+                db.execSQL(
+                    "UPDATE subscriptions SET accountId = COALESCE(" +
+                        "(SELECT id FROM accounts WHERE isArchived = 0 ORDER BY sortOrder, id LIMIT 1), " +
+                        "(SELECT id FROM accounts ORDER BY sortOrder, id LIMIT 1), " +
+                        "accountId) " +
+                        "WHERE accountId NOT IN (SELECT id FROM accounts) " +
+                        "OR accountId IN (SELECT id FROM accounts WHERE isArchived = 1)"
+                )
+                db.execSQL(
+                    "UPDATE subscriptions SET categoryId = COALESCE(" +
+                        "(SELECT id FROM categories WHERE type = 'EXPENSE' AND name = '其他' " +
+                        "ORDER BY sortOrder, id LIMIT 1), " +
+                        "(SELECT id FROM categories WHERE type = 'EXPENSE' ORDER BY sortOrder, id LIMIT 1), " +
+                        "categoryId) " +
+                        "WHERE categoryId NOT IN (SELECT id FROM categories WHERE type = 'EXPENSE')"
+                )
+            }
+        }
+
         private val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE transactions ADD COLUMN importHash TEXT")
@@ -83,7 +107,13 @@ abstract class LedgerDatabase : RoomDatabase() {
                     LedgerDatabase::class.java,
                     "ledger.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3,
+                        MIGRATION_3_4,
+                        MIGRATION_4_5,
+                        MIGRATION_5_6
+                    )
                     .build()
                     .also { instance = it }
             }

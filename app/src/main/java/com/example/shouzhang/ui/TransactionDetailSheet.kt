@@ -151,7 +151,7 @@ fun TransactionDetailSheet(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("删除这笔记录？", color = Ink) },
-            text = { Text("删除后无法恢复，账户余额会同步回退。", color = Muted) },
+            text = { Text("删除后可在底部撤销，账户余额会同步回退。", color = Muted) },
             confirmButton = {
                 TextButton(
                     onClick = {

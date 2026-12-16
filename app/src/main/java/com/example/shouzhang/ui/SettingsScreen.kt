@@ -169,7 +169,7 @@ fun SettingsScreen(
             SettingsRow(
                 icon = Icons.Outlined.Storage,
                 title = "数据",
-                subtitle = "备份、恢复、清空",
+                subtitle = "备份、恢复、自动备份、清空",
                 onClick = onOpenData
             )
         }
@@ -212,7 +212,7 @@ fun SettingsScreen(
             SettingsRow(
                 icon = Icons.Outlined.Info,
                 title = "关于",
-                subtitle = "简账 · 1.0.0",
+                subtitle = "简账 · 0.11",
                 onClick = {
                     val intent = Intent(
                         Intent.ACTION_VIEW,

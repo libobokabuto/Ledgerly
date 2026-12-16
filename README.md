@@ -18,14 +18,15 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 2. 连真机（开 USB 调试）或建一个模拟器
 3. 构建：`./gradlew :app:assembleDebug`
 4. 安装：`adb install -r app/build/outputs/apk/debug/app-debug.apk`
+5. 本地存在 `keystore.properties` 时，debug 也使用 release 签名，便于直接覆盖真机且保留数据；密钥文件和 `keystore/` 不提交
 
 ## 下载 / 分享 APK
 
-- 文件：[shouzhang-0.10.apk](dist/shouzhang-0.10.apk)
+- 文件：[shouzhang-0.11.apk](dist/shouzhang-0.11.apk)
 - 直接把 APK 发微信 / QQ / 数据线传到手机，允许“安装未知应用”即可
 - 同签名的覆盖安装会保留数据；卸载会清空数据，先导出备份
-- 从 debug 包换到 release 包签名不同，需要先卸载一次
-- GitHub Release：https://github.com/libobokabuto/Ledgerly/releases/tag/0.10
+- 本地 debug 与 release 使用同一把签名 key，可互相覆盖；正式分发仍请使用 release APK
+- GitHub Release：https://github.com/libobokabuto/Ledgerly/releases/tag/0.11
 - 签名密钥在本地 `keystore/shouzhang-release.jks`（不提交），丢失后无法覆盖更新
 
 ## 当前进度
@@ -59,6 +60,11 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - [x] 桌面“记一笔”小组件，点一下直接打开记一笔
 - [x] 正式签名 Release APK
 - [x] 支付宝 / 微信账单导入：CSV、ZIP、XLSX、微信 ZIP 密码、预览、去重、自动分类
+- [x] 记账 / 编辑流水可选择交易日期，报表、日历和预算按交易日期统计
+- [x] 删除流水后 Snackbar“撤销”，恢复流水并按 `affectsBalance` 恢复账户余额
+- [x] 周期账单可选扣款账户和分类，自动入账使用订阅自身引用，旧数据迁移自动修正失效引用
+- [x] 导入预览显示“疑似与手工记录重复 N 条”，列出候选手工流水，逐条选择跳过或仍然导入
+- [x] 本地自动备份：SAF 文件夹、每天 / 每周、保留最近 N 份、可选密码加密、失败提示
 - [ ] 通知实时自动记账
 - [ ] 浅色主题
 
@@ -116,17 +122,19 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 ## 数据层
 
-- Room + KSP，数据库 `ledger.db`，版本 5（`affectsBalance`、`transfers`、导入指纹、`merchant` 迁移）
+- Room + KSP，数据库 `ledger.db`，版本 6（新增 `5→6` 迁移：订阅失效 / 归档引用回退到可用默认值；旧有效订阅不改动）
 - 金额用 `Long` 存分；`currency / fxRate / amountBaseMinor` 字段已留，界面先只做人民币
 - 首次启动不写示例数据：只有 4 个零余额账户（现金 / 支付宝 / 微信 / 银行卡）和默认分类，没有流水、订阅、预算
 - 新增支出会同步扣减账户余额，收入会增加余额；删除或编辑会按差额回退
 - 账户余额可直接编辑（不生成流水），信用卡欠款填负数；账户可归档
-- `transactions.affectsBalance` 区分种子历史记录和新增记录：删种子不改余额，删新增会退款
+- `transactions.affectsBalance` 区分余额型流水和导入 / 种子历史记录：手工与周期账单入账为 true，导入与旧种子为 false；删除和撤销都只对 true 的流水回退 / 恢复余额
 - WorkManager 每日 09:00 检查订阅：今天到期的自动记支出并顺延，明天到期的只提醒
 - 转账单独存 `transfers` 表，只移动余额，不计入收支和报告
 - 清空账本会删除流水/订阅/预算，保留分类，换成现金/支付宝/微信/银行卡 4 个零余额账户
 - 全部流水页支持按商户、分类、账户搜索
 - JSON 备份包含账户、分类、流水、订阅、预算、转账；导入前显示数量，确认后覆盖
+- 自动备份写入用户通过 SAF 选择的本地文件夹，保留最近 N 份；可设置密码，整份 JSON 用 PBKDF2-HMAC-SHA256 + AES-256-GCM 加密
+- 自动备份密码只以 Android Keystore AES-GCM 密文保存，不写入明文偏好设置；导入加密备份时必须输入密码，旧明文 JSON 仍可导入
 - 账单导入支持支付宝 / 微信 CSV、ZIP、XLSX；微信 ZIP 可输入密码\n- 新版默认选中余额最高的账户，账户 chip 直接显示余额，避免“扣错账户”
 - 导入先预览：总条数、去重、跳过、收支合计、分类和账户
 - 导入用 SHA-256 指纹去重，重复文件再导入会自动跳过
@@ -134,6 +142,7 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - 自动分类按商户关键词：瑞幸→咖啡、美团→餐饮、滴滴→交通、京东→购物、房租→居住
 - 账户和流水图标通过 PackageManager 读取已安装 App；未安装时回退分类图标
 - `app/schemas/` 已导出，后续加字段时按 Room 迁移写
+- 自动化测试：`./gradlew :app:testDebugUnitTest` 覆盖金额、日期、余额规则、重复检测、加密和备份编解码；`androidTest` 覆盖 Room `5→6` 迁移、仓库余额 / 撤销 / 自动入账、导入不改余额、疑似去重和完整备份恢复
 - AGP 9 + KSP 需要在 `gradle.properties` 打开 `android.disallowKotlinSourceSets=false`
 
 ---

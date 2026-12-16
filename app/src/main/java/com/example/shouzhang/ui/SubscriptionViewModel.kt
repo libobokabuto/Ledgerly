@@ -20,14 +20,35 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
         emptyList()
     )
 
+    val accounts = repository.accounts.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        emptyList()
+    )
+
+    val categories = repository.categories.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        emptyList()
+    )
+
     fun add(
         name: String,
         amountMinor: Long,
         cycle: String,
-        nextDueEpochDay: Long
+        nextDueEpochDay: Long,
+        accountId: Long,
+        categoryId: Long
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.addSubscription(name, amountMinor, cycle, nextDueEpochDay)
+            repository.addSubscription(
+                name,
+                amountMinor,
+                cycle,
+                nextDueEpochDay,
+                accountId,
+                categoryId
+            )
         }
     }
 

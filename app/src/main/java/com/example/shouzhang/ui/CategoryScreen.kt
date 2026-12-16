@@ -154,7 +154,7 @@ fun CategoryScreen(
                     if (deleted) {
                         onToast("已删除分类")
                     } else {
-                        onToast("这个分类还有流水，不能删除")
+                        onToast("这个分类还有流水或周期账单，不能删除")
                     }
                 }
                 showSheet = false
@@ -371,7 +371,7 @@ private fun CategoryEditSheet(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("删除「${category.name}」？", color = Ink) },
-            text = { Text("有流水使用的分类不能删除。", color = Muted) },
+            text = { Text("有流水或周期账单使用的分类不能删除。", color = Muted) },
             confirmButton = {
                 TextButton(
                     onClick = {

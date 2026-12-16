@@ -22,13 +22,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +56,8 @@ import androidx.compose.ui.unit.sp
 import com.example.shouzhang.data.local.AccountEntity
 import com.example.shouzhang.data.local.CategoryEntity
 import com.example.shouzhang.data.local.TransactionWithDetails
+import com.example.shouzhang.data.localDateOf
+import com.example.shouzhang.data.occurredAtForSelection
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
@@ -57,6 +65,8 @@ import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Positive
 import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,7 +76,15 @@ fun RecordSheet(
     accounts: List<AccountEntity>,
     editing: TransactionWithDetails? = null,
     onDismiss: () -> Unit,
-    onSave: (type: String, amountMinor: Long, categoryId: Long, accountId: Long, note: String, merchant: String) -> Unit
+    onSave: (
+        type: String,
+        amountMinor: Long,
+        categoryId: Long,
+        accountId: Long,
+        note: String,
+        merchant: String,
+        occurredAt: Long
+    ) -> Unit
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -107,7 +125,20 @@ fun RecordSheet(
     }
 
     val today = remember { LocalDate.now() }
-    val todayLabel = "今天 · ${today.monthValue}月${today.dayOfMonth}日"
+    var selectedDate by remember(editing) {
+        mutableStateOf(editingTx?.let { localDateOf(it.occurredAt) } ?: today)
+    }
+    var showDatePicker by remember { mutableStateOf(false) }
+    val dateLabel = when (selectedDate) {
+        today -> "今天 · ${today.monthValue}月${today.dayOfMonth}日"
+        today.minusDays(1) -> "昨天 · ${selectedDate.monthValue}月${selectedDate.dayOfMonth}日"
+        today.minusDays(2) -> "前天 · ${selectedDate.monthValue}月${selectedDate.dayOfMonth}日"
+        else -> if (selectedDate.year == today.year) {
+            "${selectedDate.monthValue}月${selectedDate.dayOfMonth}日 · ${weekdayLabel(selectedDate)}"
+        } else {
+            "${selectedDate.year}年${selectedDate.monthValue}月${selectedDate.dayOfMonth}日"
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -303,12 +334,22 @@ fun RecordSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clickable { showDatePicker = true }
                     .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("日期", fontSize = 11.5.sp, color = Muted)
                 Spacer(Modifier.weight(1f))
-                Text(todayLabel, fontSize = 12.5.sp, color = Ink)
+                if (selectedDate != today) {
+                    Icon(
+                        imageVector = Icons.Outlined.CalendarMonth,
+                        contentDescription = null,
+                        tint = Muted,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(Modifier.size(5.dp))
+                }
+                Text(dateLabel, fontSize = 12.5.sp, color = Ink)
             }
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             Row(
@@ -357,7 +398,15 @@ fun RecordSheet(
                         }
 
                         else -> {
-                            onSave(selectedType, minor, catId, accId, note, merchant.trim())
+                            onSave(
+                                selectedType,
+                                minor,
+                                catId,
+                                accId,
+                                note,
+                                merchant.trim(),
+                                occurredAtForSelection(selectedDate, editingTx?.occurredAt)
+                            )
                             onDismiss()
                         }
                     }
@@ -377,6 +426,37 @@ fun RecordSheet(
                     fontWeight = FontWeight.SemiBold
                 )
             }
+        }
+    }
+
+    if (showDatePicker) {
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = selectedDate.atStartOfDay(ZoneOffset.UTC)
+                .toInstant().toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pickerState.selectedDateMillis?.let {
+                            selectedDate = Instant.ofEpochMilli(it)
+                                .atZone(ZoneOffset.UTC)
+                                .toLocalDate()
+                        }
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("确定", color = Blue)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("取消", color = Muted)
+                }
+            }
+        ) {
+            DatePicker(state = pickerState)
         }
     }
 }

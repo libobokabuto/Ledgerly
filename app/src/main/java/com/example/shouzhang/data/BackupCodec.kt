@@ -48,8 +48,16 @@ object BackupCodec {
         return root.toString(2)
     }
 
-    fun decode(text: String): BackupData {
-        val root = JSONObject(text)
+    fun decode(text: String, password: String? = null): BackupData {
+        val plainText = if (BackupCrypto.isEncrypted(text)) {
+            val supplied = password?.takeIf { it.isNotEmpty() }
+                ?: throw BackupException("这份备份已加密，请输入密码")
+            BackupCrypto.decrypt(text, supplied)
+        } else {
+            text
+        }
+        val root = runCatching { JSONObject(plainText) }
+            .getOrElse { throw BackupException("备份文件格式不正确") }
         require(root.optString("app") == APP_ID) { "不是简账的备份文件" }
         val version = root.optInt("formatVersion", 1)
         require(version <= FORMAT_VERSION) { "备份文件版本过新，请先更新简账" }

@@ -11,6 +11,7 @@ import com.example.shouzhang.ui.ShouzhangApp
 import com.example.shouzhang.ui.theme.ShouzhangTheme
 import com.example.shouzhang.ui.theme.ThemeState
 import com.example.shouzhang.widget.QuickRecord
+import com.example.shouzhang.work.AutoBackupScheduler
 import com.example.shouzhang.work.ReminderScheduler
 
 class MainActivity : ComponentActivity() {
@@ -20,6 +21,7 @@ class MainActivity : ComponentActivity() {
         Privacy.load(this)
         ThemeState.load(this)
         ReminderScheduler.schedule(this)
+        AutoBackupScheduler.sync(this)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)

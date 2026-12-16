@@ -25,8 +25,8 @@ android {
         applicationId = "com.example.shouzhang"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.10"
+        versionCode = 5
+        versionName = "0.11"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -43,6 +43,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // 本地有 release keystore 时，用同一签名构建 debug，便于 adb install -r
+            // 覆盖真机上的正式版并保留账本数据；密钥文件不进仓库。
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")
@@ -58,6 +65,9 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    sourceSets {
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
     }
 }
 
@@ -84,8 +94,10 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)

@@ -5,9 +5,11 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import com.example.shouzhang.data.BillImporter
 import com.example.shouzhang.data.BillSource
+import com.example.shouzhang.data.DuplicateCheckRow
 import com.example.shouzhang.data.LedgerRepository
 import com.example.shouzhang.data.local.LedgerDatabase
 import com.example.shouzhang.data.local.TransactionEntity
+import com.example.shouzhang.data.local.TransactionWithDetails
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -21,7 +23,8 @@ data class ImportRow(
     val categoryId: Long,
     val categoryName: String,
     val importHash: String,
-    val importSource: String
+    val importSource: String,
+    val manualDuplicates: List<TransactionWithDetails> = emptyList()
 )
 
 data class ImportPreview(
@@ -66,6 +69,16 @@ class BillImportViewModel(application: Application) : AndroidViewModel(applicati
                 it.name == row.categoryName && it.type == row.type
             } ?: categories.firstOrNull { it.type == row.type }
             ?: categories.first()
+            val duplicates = repository.manualDuplicateCandidates(
+                DuplicateCheckRow(
+                    type = row.type,
+                    amountMinor = row.amountMinor,
+                    occurredAt = row.occurredAt,
+                    note = row.note,
+                    merchant = row.merchant
+                ),
+                account.id
+            )
             ImportRow(
                 type = row.type,
                 amountMinor = row.amountMinor,
@@ -75,7 +88,8 @@ class BillImportViewModel(application: Application) : AndroidViewModel(applicati
                 categoryId = category.id,
                 categoryName = category.name,
                 importHash = row.importHash,
-                importSource = source.name
+                importSource = source.name,
+                manualDuplicates = duplicates
             )
         }
         ImportPreview(
@@ -93,9 +107,9 @@ class BillImportViewModel(application: Application) : AndroidViewModel(applicati
         )
     }
 
-    suspend fun commit(preview: ImportPreview): Int = withContext(Dispatchers.IO) {
+    suspend fun commit(preview: ImportPreview, rows: List<ImportRow>): Int = withContext(Dispatchers.IO) {
         repository.importTransactions(
-            preview.rows.map { row ->
+            rows.map { row ->
                 TransactionEntity(
                     type = row.type,
                     amountMinor = row.amountMinor,

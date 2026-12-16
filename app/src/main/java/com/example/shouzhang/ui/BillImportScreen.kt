@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shouzhang.data.BillSource
+import com.example.shouzhang.ui.theme.Amber
+import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
 import com.example.shouzhang.ui.theme.Line
@@ -66,6 +68,9 @@ fun BillImportScreen(
     var password by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<ImportPreview?>(null) }
+    var decisions by remember {
+        mutableStateOf<Map<String, DuplicateDecision>>(emptyMap())
+    }
     val scope = rememberCoroutineScope()
     val zone = remember { ZoneId.systemDefault() }
 
@@ -75,11 +80,13 @@ fun BillImportScreen(
         if (uri == null) return@rememberLauncherForActivityResult
         loading = true
         preview = null
+        decisions = emptyMap()
         scope.launch {
             runCatching {
                 viewModel.parse(uri, source, password)
             }.onSuccess {
                 preview = it
+                decisions = emptyMap()
             }.onFailure {
                 onToast(it.message ?: "解析失败，请确认文件格式")
             }
@@ -130,6 +137,7 @@ fun BillImportScreen(
                         .clickable {
                             source = item
                             preview = null
+                            decisions = emptyMap()
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -259,6 +267,44 @@ fun BillImportScreen(
                     )
                 }
 
+                val suspectedRows = data.rows.filter { it.manualDuplicates.isNotEmpty() }
+                val unresolved = suspectedRows.count { it.importHash !in decisions }
+                val importRows = data.rows.filter { row ->
+                    row.manualDuplicates.isEmpty() ||
+                        decisions[row.importHash] == DuplicateDecision.IMPORT
+                }
+                val skippedByChoice = suspectedRows.count {
+                    decisions[it.importHash] == DuplicateDecision.SKIP
+                }
+
+                if (suspectedRows.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    HorizontalDivider(color = LineSoft, thickness = 1.dp)
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "疑似与手工记录重复 ${suspectedRows.size} 条",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Amber
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "只提示，不会自动跳过或合并。请逐条选择“跳过导入”或“仍然导入”。",
+                        fontSize = 10.5.sp,
+                        color = Faint,
+                        lineHeight = 16.sp
+                    )
+                    suspectedRows.forEach { row ->
+                        DuplicateDecisionBlock(
+                            row = row,
+                            decision = decisions[row.importHash],
+                            onDecision = { choice ->
+                                decisions = decisions + (row.importHash to choice)
+                            }
+                        )
+                    }
+                }
+
                 if (data.rows.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     HorizontalDivider(color = LineSoft, thickness = 1.dp)
@@ -295,16 +341,22 @@ fun BillImportScreen(
                 }
 
                 Spacer(Modifier.height(12.dp))
+                val canCommit = data.rows.isNotEmpty() &&
+                    unresolved == 0 &&
+                    importRows.isNotEmpty()
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(48.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(if (data.rows.isEmpty()) Color.White.copy(alpha = 0.06f) else Color(0xFFE9E9EC))
-                        .clickable(enabled = data.rows.isNotEmpty()) {
+                        .background(
+                            if (canCommit) Color(0xFFE9E9EC)
+                            else Color.White.copy(alpha = 0.06f)
+                        )
+                        .clickable(enabled = canCommit) {
                             scope.launch {
                                 loading = true
-                                runCatching { viewModel.commit(data) }
+                                runCatching { viewModel.commit(data, importRows) }
                                     .onSuccess {
                                         onToast("已导入 $it 条流水")
                                         onBack()
@@ -318,10 +370,17 @@ fun BillImportScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        if (data.rows.isEmpty()) "没有可导入的新流水" else "确认导入 ${data.rows.size} 条",
+                        when {
+                            data.rows.isEmpty() -> "没有可导入的新流水"
+                            unresolved > 0 -> "请先处理 $unresolved 条疑似重复"
+                            importRows.isEmpty() -> "疑似重复已全部选择跳过"
+                            skippedByChoice > 0 ->
+                                "确认导入 ${importRows.size} 条（跳过 $skippedByChoice 条）"
+                            else -> "确认导入 ${importRows.size} 条"
+                        },
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (data.rows.isEmpty()) Faint else Color(0xFF151517)
+                        color = if (canCommit) Color(0xFF151517) else Faint
                     )
                 }
             }
@@ -329,10 +388,118 @@ fun BillImportScreen(
 
         Spacer(Modifier.height(14.dp))
         Text(
-            "导入只补历史流水，不会改变账户当前余额；重复导入会用指纹自动跳过。",
+            "导入只补历史流水，不会改变账户当前余额；重复导入会用指纹自动跳过。" +
+                "疑似与手工记录重复的只提示，由你决定是否导入。",
             fontSize = 10.5.sp,
             color = Faint,
             lineHeight = 16.sp
+        )
+    }
+}
+
+private enum class DuplicateDecision { SKIP, IMPORT }
+
+@Composable
+private fun DuplicateDecisionBlock(
+    row: ImportRow,
+    decision: DuplicateDecision?,
+    onDecision: (DuplicateDecision) -> Unit
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(Color.White.copy(alpha = 0.045f))
+            .padding(11.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "导入：${row.note}",
+                fontSize = 11.5.sp,
+                color = Ink,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                formatSignedMoney(row.amountMinor, row.type == "EXPENSE"),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (row.type == "EXPENSE") Ink else Positive
+            )
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            "${dateTimeLabel(row.occurredAt)} · ${row.categoryName}",
+            fontSize = 10.sp,
+            color = Faint
+        )
+        row.manualDuplicates.forEach { detail ->
+            val tx = detail.transaction
+            Spacer(Modifier.height(7.dp))
+            Text(
+                "候选手工流水：${tx.note.ifBlank { "未填备注" }} · " +
+                    "${detail.categoryName ?: "未分类"}" +
+                    (detail.accountName?.let { " · $it" } ?: ""),
+                fontSize = 10.5.sp,
+                color = Muted,
+                lineHeight = 15.sp
+            )
+            Text(
+                "${transactionTimeLabel(tx.occurredAt)} · " +
+                    formatSignedMoney(tx.amountMinor, tx.type == "EXPENSE") +
+                    (tx.merchant?.takeIf { it.isNotBlank() }?.let { " · 来源 $it" } ?: ""),
+                fontSize = 10.sp,
+                color = Faint,
+                lineHeight = 15.sp
+            )
+        }
+        Spacer(Modifier.height(9.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DecisionChip(
+                label = "跳过导入",
+                selected = decision == DuplicateDecision.SKIP,
+                selectedColor = Amber,
+                onClick = { onDecision(DuplicateDecision.SKIP) }
+            )
+            DecisionChip(
+                label = "仍然导入",
+                selected = decision == DuplicateDecision.IMPORT,
+                selectedColor = Blue,
+                onClick = { onDecision(DuplicateDecision.IMPORT) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun DecisionChip(
+    label: String,
+    selected: Boolean,
+    selectedColor: Color,
+    onClick: () -> Unit
+) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(
+                if (selected) selectedColor.copy(alpha = 0.18f)
+                else Color.White.copy(alpha = 0.05f)
+            )
+            .border(
+                1.dp,
+                if (selected) selectedColor.copy(alpha = 0.55f)
+                else Color.White.copy(alpha = 0.08f),
+                RoundedCornerShape(10.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 7.dp)
+    ) {
+        Text(
+            label,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) Ink else Muted
         )
     }
 }

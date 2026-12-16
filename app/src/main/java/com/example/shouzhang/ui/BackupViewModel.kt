@@ -3,6 +3,7 @@ package com.example.shouzhang.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.example.shouzhang.data.BackupData
+import com.example.shouzhang.data.BackupCrypto
 import com.example.shouzhang.data.LedgerRepository
 import com.example.shouzhang.data.local.LedgerDatabase
 import kotlinx.coroutines.Dispatchers
@@ -15,11 +16,17 @@ class BackupViewModel(application: Application) : AndroidViewModel(application) 
         repository.exportBackupJson()
     }
 
-    suspend fun preview(text: String): BackupData = withContext(Dispatchers.IO) {
-        repository.decodeBackup(text)
+    suspend fun isEncrypted(text: String): Boolean = withContext(Dispatchers.IO) {
+        BackupCrypto.isEncrypted(text)
     }
 
-    suspend fun restore(text: String): BackupData = withContext(Dispatchers.IO) {
-        repository.restoreBackup(text)
-    }
+    suspend fun preview(text: String, password: String? = null): BackupData =
+        withContext(Dispatchers.IO) {
+            repository.decodeBackup(text, password)
+        }
+
+    suspend fun restore(text: String, password: String? = null): BackupData =
+        withContext(Dispatchers.IO) {
+            repository.restoreBackup(text, password)
+        }
 }
