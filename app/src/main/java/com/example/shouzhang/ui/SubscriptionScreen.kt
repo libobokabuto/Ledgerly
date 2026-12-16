@@ -1,6 +1,9 @@
 package com.example.shouzhang.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,10 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -108,7 +107,7 @@ fun SubscriptionScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             RoundIconButton(
-                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                icon = UiIcons.ArrowLeft,
                 contentDescription = "返回",
                 onClick = onBack
             )
@@ -118,7 +117,7 @@ fun SubscriptionScreen(
                 Text("订阅、房租、话费等固定扣款", style = AppType.Caption, color = Faint)
             }
             RoundIconButton(
-                icon = Icons.Outlined.Add,
+                icon = UiIcons.Plus,
                 contentDescription = "新增周期账单",
                 onClick = { showAdd = true },
                 emphasized = true
@@ -127,21 +126,18 @@ fun SubscriptionScreen(
 
         Spacer(Modifier.height(16.dp))
         if (subscriptions.isEmpty()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(Radius.lg))
-                    .background(Surface)
-                    .border(1.dp, Line, RoundedCornerShape(Radius.lg))
-                    .padding(vertical = 30.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text("还没有周期账单", style = AppType.Body, color = Ink)
-                Spacer(Modifier.height(4.dp))
-                Text("点右上角 + 添加", style = AppType.Caption, color = Faint)
-            }
+            EmptyStateCard(
+                icon = UiIcons.Receipt,
+                title = "还没有周期账单",
+                caption = "添加订阅、房租或话费，到期会在概览和提醒里出现",
+                actionLabel = "新建周期账单",
+                onAction = { showAdd = true }
+            )
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Column(
+                modifier = Modifier.animateContentSize(),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
                 subscriptions.forEach { item ->
                     val accountName = accounts.firstOrNull { it.id == item.accountId }?.name
                     val categoryName = categories.firstOrNull { it.id == item.categoryId }?.name
@@ -446,7 +442,7 @@ private fun AddSubscriptionSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.CalendarMonth,
+                    imageVector = UiIcons.Calendar,
                     contentDescription = null,
                     tint = Muted,
                     modifier = Modifier.size(16.dp)
@@ -531,22 +527,29 @@ private fun PickerChip(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val background = animateColorAsState(
+        targetValue = if (selected) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.05f),
+        animationSpec = tween(140),
+        label = "chipBg"
+    ).value
+    val textColor = animateColorAsState(
+        targetValue = if (selected) Ink else Muted,
+        animationSpec = tween(140),
+        label = "chipText"
+    ).value
     Box(
         modifier = Modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(
-                if (selected) Color.White.copy(alpha = 0.14f)
-                else Color.White.copy(alpha = 0.05f)
-            )
-            .clickable(onClick = onClick)
+            .background(background)
+            .pressable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             label,
             fontSize = 11.5.sp,
-            color = if (selected) Ink else Muted,
+            color = textColor,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1
         )
@@ -561,19 +564,29 @@ private fun CycleChip(
     onSelect: (String) -> Unit
 ) {
     val isSelected = selected == value
+    val background = animateColorAsState(
+        targetValue = if (isSelected) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.05f),
+        animationSpec = tween(140),
+        label = "cycleBg"
+    ).value
+    val textColor = animateColorAsState(
+        targetValue = if (isSelected) Ink else Muted,
+        animationSpec = tween(140),
+        label = "cycleText"
+    ).value
     Box(
         modifier = Modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (isSelected) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.05f))
-            .clickable { onSelect(value) }
+            .background(background)
+            .pressable(onClick = { onSelect(value) })
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             label,
             fontSize = 11.5.sp,
-            color = if (isSelected) Ink else Muted,
+            color = textColor,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
         )
     }

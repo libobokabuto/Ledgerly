@@ -7,6 +7,8 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,13 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -77,6 +73,7 @@ import com.example.shouzhang.ui.theme.Line
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Red
+import com.example.shouzhang.ui.theme.Sizes
 import com.example.shouzhang.ui.theme.Surface
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -166,7 +163,7 @@ fun AutoBackupScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RoundIconButton(
-                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                icon = UiIcons.ArrowLeft,
                 contentDescription = "返回",
                 onClick = onBack
             )
@@ -235,7 +232,7 @@ fun AutoBackupScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Folder,
+                    imageVector = UiIcons.Folder,
                     contentDescription = null,
                     tint = Muted,
                     modifier = Modifier.size(18.dp)
@@ -256,7 +253,7 @@ fun AutoBackupScreen(
             Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Outlined.CalendarMonth,
+                        imageVector = UiIcons.Calendar,
                         contentDescription = null,
                         tint = Muted,
                         modifier = Modifier.size(18.dp)
@@ -296,7 +293,7 @@ fun AutoBackupScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Lock,
+                    imageVector = UiIcons.Lock,
                     contentDescription = null,
                     tint = if (state.encrypted) Blue else Muted,
                     modifier = Modifier.size(18.dp)
@@ -372,7 +369,7 @@ fun AutoBackupScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Outlined.WarningAmber,
+                        imageVector = UiIcons.AlertTriangle,
                         contentDescription = null,
                         tint = Amber,
                         modifier = Modifier.size(16.dp)
@@ -413,7 +410,7 @@ fun AutoBackupScreen(
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.Top) {
                 Icon(
-                    imageVector = Icons.Outlined.NotificationsActive,
+                    imageVector = UiIcons.BellRinging,
                     contentDescription = null,
                     tint = Amber,
                     modifier = Modifier.size(15.dp)
@@ -677,20 +674,28 @@ private fun BackupChip(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val background = animateColorAsState(
+        targetValue = if (selected) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.05f),
+        animationSpec = tween(140),
+        label = "backupChipBg"
+    ).value
+    val textColor = animateColorAsState(
+        targetValue = if (selected) Ink else Muted,
+        animationSpec = tween(140),
+        label = "backupChipText"
+    ).value
     Box(
         Modifier
+            .heightIn(min = Sizes.touchTarget)
             .clip(RoundedCornerShape(10.dp))
-            .background(
-                if (selected) Color.White.copy(alpha = 0.14f)
-                else Color.White.copy(alpha = 0.05f)
-            )
-            .clickable(onClick = onClick)
+            .background(background)
+            .pressable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Text(
             label,
             fontSize = 11.5.sp,
-            color = if (selected) Ink else Muted,
+            color = textColor,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
         )
     }

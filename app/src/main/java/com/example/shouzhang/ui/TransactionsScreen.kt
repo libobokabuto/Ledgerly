@@ -19,10 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +51,7 @@ import java.time.ZoneId
 fun TransactionsScreen(
     onBack: () -> Unit,
     onTransactionClick: (TransactionWithDetails) -> Unit,
+    onAdd: () -> Unit = {},
     viewModel: TransactionsViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -76,7 +73,7 @@ fun TransactionsScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RoundIconButton(
-                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                icon = UiIcons.ArrowLeft,
                 contentDescription = "返回",
                 onClick = onBack
             )
@@ -84,7 +81,7 @@ fun TransactionsScreen(
             Column(Modifier.weight(1f)) {
                 Text("全部流水", style = AppType.ScreenTitle, color = Ink)
                 Text(
-                    if (state.transactions.isEmpty()) "还没有记账" else "${state.transactions.size} 笔",
+                    if (state.transactions.isEmpty()) "还没有流水" else "${state.transactions.size} 笔",
                     style = AppType.Caption,
                     color = Faint
                 )
@@ -102,7 +99,7 @@ fun TransactionsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Outlined.Search,
+                imageVector = UiIcons.Search,
                 contentDescription = null,
                 tint = Faint,
                 modifier = Modifier.size(17.dp)
@@ -134,7 +131,7 @@ fun TransactionsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Close,
+                        imageVector = UiIcons.Close,
                         contentDescription = "清空",
                         tint = Faint,
                         modifier = Modifier.size(17.dp)
@@ -145,29 +142,38 @@ fun TransactionsScreen(
 
         Spacer(Modifier.height(Spacing.xs))
         if (state.transactions.isEmpty()) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 60.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    if (state.query.isBlank()) "还没有记账" else "没有找到相关流水",
-                    style = AppType.Body,
-                    color = Faint
+            if (state.query.isBlank()) {
+                EmptyStateCard(
+                    icon = UiIcons.Receipt,
+                    title = "还没有流水",
+                    caption = "记下第一笔，或者把支付宝 / 微信账单导入到这里",
+                    actionLabel = "记一笔",
+                    onAction = onAdd,
+                    modifier = Modifier.padding(top = 24.dp)
+                )
+            } else {
+                EmptyStateCard(
+                    icon = UiIcons.Search,
+                    title = "没有找到相关流水",
+                    caption = "换个关键词，或清空搜索查看全部流水",
+                    actionLabel = "清空搜索",
+                    onAction = { viewModel.setQuery("") },
+                    modifier = Modifier.padding(top = 24.dp)
                 )
             }
         } else {
             LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
                 grouped.forEach { (date, items) ->
                     item(key = "date-$date") {
-                        DateHeader(date)
+                        DateHeader(date, Modifier.animateItem())
                     }
                     items(items, key = { it.transaction.id }) { item ->
                         TransactionTicket(
                             item = item,
                             onClick = { onTransactionClick(item) },
-                            modifier = Modifier.padding(bottom = Spacing.sm)
+                            modifier = Modifier
+                                .animateItem()
+                                .padding(bottom = Spacing.sm)
                         )
                     }
                 }
@@ -178,9 +184,9 @@ fun TransactionsScreen(
 }
 
 @Composable
-private fun DateHeader(date: LocalDate) {
+private fun DateHeader(date: LocalDate, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(top = 14.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically

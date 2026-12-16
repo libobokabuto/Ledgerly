@@ -15,13 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -60,7 +53,7 @@ fun BookkeepingScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RoundIconButton(
-                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                icon = UiIcons.ArrowLeft,
                 contentDescription = "返回",
                 onClick = onBack
             )
@@ -80,28 +73,28 @@ fun BookkeepingScreen(
                 .border(1.dp, Line, RoundedCornerShape(18.dp))
         ) {
             SettingRow(
-                icon = Icons.Outlined.Payments,
+                icon = UiIcons.Wallet,
                 title = "每月预算",
                 subtitle = "设置这个月打算花多少",
                 onClick = onBudget
             )
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             SettingRow(
-                icon = Icons.Outlined.Category,
+                icon = UiIcons.Category,
                 title = "分类管理",
                 subtitle = "增删改支出和收入分类",
                 onClick = onCategories
             )
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             SettingRow(
-                icon = Icons.Outlined.SwapHoriz,
+                icon = UiIcons.ArrowsExchange,
                 title = "转账",
                 subtitle = "账户之间移动余额，不计收支",
                 onClick = onTransfer
             )
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             SettingRow(
-                icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                icon = UiIcons.Receipt,
                 title = "周期账单",
                 subtitle = "订阅、房租、话费，到期自动记账",
                 onClick = onSubscriptions
@@ -144,7 +137,7 @@ private fun SettingRow(
             Text(subtitle, fontSize = 10.5.sp, color = Faint)
         }
         Icon(
-            imageVector = Icons.Outlined.ChevronRight,
+            imageVector = UiIcons.ChevronRight,
             contentDescription = null,
             tint = Faint,
             modifier = Modifier.size(16.dp)

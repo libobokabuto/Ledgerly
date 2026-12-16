@@ -1,6 +1,8 @@
 package com.example.shouzhang.ui
 
 import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,9 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
@@ -52,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -173,12 +173,17 @@ fun RecordSheet(
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(horizontal = 20.dp)
-                .padding(top = 2.dp, bottom = Spacing.xl)
         ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 2.dp)
+            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -190,7 +195,7 @@ fun RecordSheet(
                 )
                 Spacer(Modifier.weight(1f))
                 RoundIconButton(
-                    icon = Icons.Outlined.Close,
+                    icon = UiIcons.Close,
                     contentDescription = "关闭",
                     onClick = onDismiss
                 )
@@ -205,7 +210,7 @@ fun RecordSheet(
                 }
             )
 
-            Spacer(Modifier.height(Spacing.lg))
+            Spacer(Modifier.height(Spacing.md))
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -268,7 +273,7 @@ fun RecordSheet(
                 }
             }
 
-            Spacer(Modifier.height(Spacing.lg))
+            Spacer(Modifier.height(Spacing.md))
             RecordFieldLabel("分类")
             Spacer(Modifier.height(Spacing.sm))
             Row(
@@ -346,7 +351,7 @@ fun RecordSheet(
                 )
             }
 
-            Spacer(Modifier.height(Spacing.lg))
+            Spacer(Modifier.height(Spacing.md))
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -366,7 +371,7 @@ fun RecordSheet(
                     Spacer(Modifier.weight(1f))
                     if (selectedDate != today) {
                         Icon(
-                            imageVector = Icons.Outlined.CalendarMonth,
+                            imageVector = UiIcons.Calendar,
                             contentDescription = null,
                             tint = Muted,
                             modifier = Modifier.size(16.dp)
@@ -409,52 +414,60 @@ fun RecordSheet(
                 }
             }
 
-            Spacer(Modifier.height(Spacing.lg))
-            Button(
-                onClick = {
-                    val minor = parseMoneyToMinor(amount)
-                    val catId = categoryId
-                    val accId = accountId
-                    when {
-                        minor == null || minor <= 0 -> {
-                            Toast.makeText(context, "先输入金额", Toast.LENGTH_SHORT).show()
-                        }
-
-                        catId == null -> {
-                            Toast.makeText(context, "先选分类", Toast.LENGTH_SHORT).show()
-                        }
-
-                        accId == null -> {
-                            Toast.makeText(context, "先选账户", Toast.LENGTH_SHORT).show()
-                        }
-
-                        else -> {
-                            onSave(
-                                selectedType,
-                                minor,
-                                catId,
-                                accId,
-                                note,
-                                merchant.trim(),
-                                occurredAtForSelection(selectedDate, editingTx?.occurredAt)
-                            )
-                            onDismiss()
-                        }
-                    }
-                },
-                modifier = Modifier
+            Spacer(Modifier.height(Spacing.sm))
+            }
+            Column(
+                Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(Radius.md),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Ink,
-                    contentColor = OnLight
-                )
+                    .padding(horizontal = 20.dp)
+                    .padding(top = Spacing.sm, bottom = Spacing.lg)
             ) {
-                Text(
-                    if (editing != null) "保存修改" else "保存",
-                    style = AppType.BodyStrong
-                )
+                Button(
+                    onClick = {
+                        val minor = parseMoneyToMinor(amount)
+                        val catId = categoryId
+                        val accId = accountId
+                        when {
+                            minor == null || minor <= 0 -> {
+                                Toast.makeText(context, "先输入金额", Toast.LENGTH_SHORT).show()
+                            }
+
+                            catId == null -> {
+                                Toast.makeText(context, "先选分类", Toast.LENGTH_SHORT).show()
+                            }
+
+                            accId == null -> {
+                                Toast.makeText(context, "先选账户", Toast.LENGTH_SHORT).show()
+                            }
+
+                            else -> {
+                                onSave(
+                                    selectedType,
+                                    minor,
+                                    catId,
+                                    accId,
+                                    note,
+                                    merchant.trim(),
+                                    occurredAtForSelection(selectedDate, editingTx?.occurredAt)
+                                )
+                                onDismiss()
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(Radius.md),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Ink,
+                        contentColor = OnLight
+                    )
+                ) {
+                    Text(
+                        if (editing != null) "保存修改" else "保存",
+                        style = AppType.BodyStrong
+                    )
+                }
             }
         }
     }
@@ -508,19 +521,29 @@ private fun RecordTypeToggle(
     ) {
         listOf("EXPENSE" to "支出", "INCOME" to "收入").forEach { (value, label) ->
             val selected = selectedType == value
+            val background = animateColorAsState(
+                targetValue = if (selected) Ink else Color.Transparent,
+                animationSpec = tween(140),
+                label = "recordTypeBg"
+            ).value
+            val textColor = animateColorAsState(
+                targetValue = if (selected) OnLight else ChipText,
+                animationSpec = tween(140),
+                label = "recordTypeText"
+            ).value
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(Radius.sm))
-                    .background(if (selected) Ink else Color.Transparent)
-                    .clickable { onSelect(value) },
+                    .background(background)
+                    .pressable(onClick = { onSelect(value) }, role = Role.Button),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = label,
                     style = AppType.BodyStrong,
-                    color = if (selected) OnLight else ChipText
+                    color = textColor
                 )
             }
         }
@@ -540,17 +563,32 @@ private fun RecordFieldLabel(text: String) {
 @Composable
 private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(Radius.sm)
+    val background = animateColorAsState(
+        targetValue = if (selected) Ink else Color.White.copy(alpha = 0.05f),
+        animationSpec = tween(140),
+        label = "choiceBg"
+    ).value
+    val borderColor = animateColorAsState(
+        targetValue = if (selected) Ink else Line,
+        animationSpec = tween(140),
+        label = "choiceBorder"
+    ).value
+    val textColor = animateColorAsState(
+        targetValue = if (selected) OnLight else ChipText,
+        animationSpec = tween(140),
+        label = "choiceText"
+    ).value
     Box(
         modifier = Modifier
             .heightIn(min = Sizes.touchTarget)
             .clip(shape)
-            .background(if (selected) Ink else Color.White.copy(alpha = 0.05f))
+            .background(background)
             .border(
                 width = Stroke.hairline,
-                color = if (selected) Ink else Line,
+                color = borderColor,
                 shape = shape
             )
-            .clickable(onClick = onClick)
+            .pressable(onClick = onClick, role = Role.Button)
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -561,7 +599,7 @@ private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
             } else {
                 AppType.Label
             },
-            color = if (selected) OnLight else ChipText,
+            color = textColor,
             maxLines = 1
         )
     }
@@ -576,17 +614,37 @@ private fun AccountChoiceChip(
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(Radius.sm)
+    val background = animateColorAsState(
+        targetValue = if (selected) Ink else Color.White.copy(alpha = 0.05f),
+        animationSpec = tween(140),
+        label = "accountChoiceBg"
+    ).value
+    val borderColor = animateColorAsState(
+        targetValue = if (selected) Ink else Line,
+        animationSpec = tween(140),
+        label = "accountChoiceBorder"
+    ).value
+    val textColor = animateColorAsState(
+        targetValue = if (selected) OnLight else ChipText,
+        animationSpec = tween(140),
+        label = "accountChoiceText"
+    ).value
+    val balanceColor = animateColorAsState(
+        targetValue = if (selected) OnLight.copy(alpha = 0.68f) else Muted,
+        animationSpec = tween(140),
+        label = "accountChoiceBalance"
+    ).value
     Row(
         modifier = Modifier
             .heightIn(min = Sizes.touchTarget)
             .clip(shape)
-            .background(if (selected) Ink else Color.White.copy(alpha = 0.05f))
+            .background(background)
             .border(
                 width = Stroke.hairline,
-                color = if (selected) Ink else Line,
+                color = borderColor,
                 shape = shape
             )
-            .clickable(onClick = onClick)
+            .pressable(onClick = onClick, role = Role.Button)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -604,14 +662,14 @@ private fun AccountChoiceChip(
             } else {
                 AppType.Label
             },
-            color = if (selected) OnLight else ChipText,
+            color = textColor,
             maxLines = 1
         )
         Spacer(Modifier.size(4.dp))
         Text(
             text = balanceLabel,
             style = AppType.Micro.copy(fontFamily = ShouzhangNumeric),
-            color = if (selected) OnLight.copy(alpha = 0.68f) else Muted,
+            color = balanceColor,
             maxLines = 1
         )
     }

@@ -1,6 +1,8 @@
 package com.example.shouzhang.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -25,10 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -63,6 +62,7 @@ import com.example.shouzhang.ui.theme.Line
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Red
+import com.example.shouzhang.ui.theme.Sizes
 import com.example.shouzhang.ui.theme.Surface
 import java.util.Locale
 
@@ -92,7 +92,7 @@ fun AccountScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             RoundIconButton(
-                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                icon = UiIcons.ArrowLeft,
                 contentDescription = "返回",
                 onClick = onBack
             )
@@ -102,7 +102,7 @@ fun AccountScreen(
                 Text("改余额、名称、类型和颜色", fontSize = 10.5.sp, color = Faint)
             }
             RoundIconButton(
-                icon = Icons.Outlined.Add,
+                icon = UiIcons.Plus,
                 contentDescription = "新增账户",
                 onClick = {
                     editing = null
@@ -113,20 +113,33 @@ fun AccountScreen(
         }
 
         Spacer(Modifier.height(16.dp))
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(Surface)
-                .border(1.dp, Line, RoundedCornerShape(18.dp))
-        ) {
-            accounts.forEachIndexed { index, account ->
-                AccountManageRow(account) {
-                    editing = account
+        if (accounts.isEmpty()) {
+            EmptyStateCard(
+                icon = UiIcons.BuildingBank,
+                title = "还没有账户",
+                caption = "先添加现金、银行卡或支付宝账户，再开始记账",
+                actionLabel = "添加账户",
+                onAction = {
+                    editing = null
                     showSheet = true
                 }
-                if (index < accounts.lastIndex) {
-                    HorizontalDivider(color = LineSoft, thickness = 1.dp)
+            )
+        } else {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Surface)
+                    .border(1.dp, Line, RoundedCornerShape(18.dp))
+            ) {
+                accounts.forEachIndexed { index, account ->
+                    AccountManageRow(account) {
+                        editing = account
+                        showSheet = true
+                    }
+                    if (index < accounts.lastIndex) {
+                        HorizontalDivider(color = LineSoft, thickness = 1.dp)
+                    }
                 }
             }
         }
@@ -202,7 +215,7 @@ private fun AccountManageRow(account: AccountEntity, onClick: () -> Unit) {
         )
         Spacer(Modifier.width(4.dp))
         androidx.compose.material3.Icon(
-            imageVector = Icons.Outlined.ChevronRight,
+            imageVector = UiIcons.ChevronRight,
             contentDescription = null,
             tint = Faint,
             modifier = Modifier.size(16.dp)
@@ -347,18 +360,25 @@ private fun AccountEditSheet(
                 ).forEach { color ->
                     Box(
                         Modifier
-                            .size(28.dp)
+                            .size(Sizes.touchTarget)
                             .clip(CircleShape)
-                            .background(colorFromHex(color))
-                            .then(
-                                if (color == colorHex) {
-                                    Modifier.border(2.dp, Color.White, CircleShape)
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .clickable { colorHex = color }
-                    )
+                            .clickable { colorHex = color },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(colorFromHex(color))
+                                .then(
+                                    if (color == colorHex) {
+                                        Modifier.border(2.dp, Color.White, CircleShape)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                        )
+                    }
                 }
             }
 
@@ -390,7 +410,7 @@ private fun AccountEditSheet(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
+                        .height(48.dp)
                         .clip(RoundedCornerShape(13.dp))
                         .clickable { confirmArchive = true },
                     contentAlignment = Alignment.Center
@@ -428,20 +448,28 @@ private fun AccountEditSheet(
 
 @Composable
 private fun TypeChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val background = animateColorAsState(
+        targetValue = if (selected) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.05f),
+        animationSpec = tween(140),
+        label = "accountTypeBg"
+    ).value
+    val textColor = animateColorAsState(
+        targetValue = if (selected) Ink else Muted,
+        animationSpec = tween(140),
+        label = "accountTypeText"
+    ).value
     Box(
         Modifier
+            .heightIn(min = Sizes.touchTarget)
             .clip(RoundedCornerShape(10.dp))
-            .background(
-                if (selected) Color.White.copy(alpha = 0.14f)
-                else Color.White.copy(alpha = 0.05f)
-            )
-            .clickable(onClick = onClick)
+            .background(background)
+            .pressable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 8.dp)
     ) {
         Text(
             label,
             fontSize = 11.sp,
-            color = if (selected) Ink else Muted,
+            color = textColor,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
         )
     }

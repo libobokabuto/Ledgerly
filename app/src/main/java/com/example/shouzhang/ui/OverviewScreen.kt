@@ -1,5 +1,6 @@
 package com.example.shouzhang.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,18 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.DirectionsBus
-import androidx.compose.material.icons.outlined.LocalCafe
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.ShoppingBag
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -203,12 +192,12 @@ private fun OverviewHeader(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RoundIconButton(
-                icon = Icons.Outlined.Tune,
+                icon = UiIcons.Adjustments,
                 contentDescription = "设置",
                 onClick = onSettings
             )
             RoundIconButton(
-                icon = Icons.Outlined.Add,
+                icon = UiIcons.Plus,
                 contentDescription = "记一笔",
                 onClick = onAdd,
                 emphasized = true
@@ -325,60 +314,14 @@ private fun NextDueHero(
 
 @Composable
 private fun EmptyNextDueCard(onOpenSubscriptions: () -> Unit) {
-    val shape = RoundedCornerShape(Radius.lg)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp)
-            .clip(shape)
-            .background(Surface)
-            .border(1.dp, Line, shape)
-            .clickable(onClick = onOpenSubscriptions)
-            .padding(horizontal = 16.dp, vertical = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(BlueSoft),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.CalendarMonth,
-                contentDescription = null,
-                tint = Blue,
-                modifier = Modifier.size(21.dp)
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        Text("还没有周期账单", style = AppType.BodyStrong, color = Ink)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = "添加订阅、房租或话费，这里会显示下一笔待扣和未来 7 天刻度",
-            style = AppType.Caption,
-            color = Faint,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier
-                .heightIn(min = Sizes.touchTarget)
-                .clip(RoundedCornerShape(22.dp))
-                .background(BlueSoft)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Add,
-                contentDescription = null,
-                tint = Blue,
-                modifier = Modifier.size(15.dp)
-            )
-            Spacer(Modifier.width(4.dp))
-            Text("去创建", style = AppType.Label, color = Blue)
-        }
-    }
+    EmptyStateCard(
+        icon = UiIcons.Calendar,
+        title = "还没有周期账单",
+        caption = "添加订阅、房租或话费，这里会显示下一笔待扣和未来 7 天刻度",
+        actionLabel = "去创建",
+        onAction = onOpenSubscriptions,
+        modifier = Modifier.padding(top = 6.dp)
+    )
 }
 
 @Composable
@@ -607,7 +550,7 @@ private fun SummaryCard(
                 Spacer(Modifier.width(8.dp))
                 Text("去设置", style = AppType.Label, color = Blue)
                 Icon(
-                    imageVector = Icons.Outlined.ChevronRight,
+                    imageVector = UiIcons.ChevronRight,
                     contentDescription = null,
                     tint = Blue,
                     modifier = Modifier.size(16.dp)
@@ -828,15 +771,15 @@ private fun InsightRow(insight: OverviewInsight) {
     val tint: Color
     when (insight.tone) {
         InsightTone.Budget -> {
-            icon = Icons.Outlined.Payments
+            icon = UiIcons.Wallet
             tint = Blue
         }
         InsightTone.Comparison -> {
-            icon = Icons.AutoMirrored.Outlined.TrendingUp
+            icon = UiIcons.TrendingUp
             tint = CategoryTeal
         }
         InsightTone.Fixed -> {
-            icon = Icons.Outlined.CalendarMonth
+            icon = UiIcons.Calendar
             tint = Amber
         }
     }
@@ -902,7 +845,7 @@ private fun AlertCard(uiState: OverviewUiState, onOpenWallet: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Outlined.WarningAmber,
+                imageVector = UiIcons.AlertTriangle,
                 contentDescription = null,
                 tint = Amber,
                 modifier = Modifier.size(16.dp)
@@ -924,7 +867,7 @@ private fun AlertCard(uiState: OverviewUiState, onOpenWallet: () -> Unit) {
             )
         }
         Icon(
-            imageVector = Icons.Outlined.ChevronRight,
+            imageVector = UiIcons.ChevronRight,
             contentDescription = null,
             tint = Color(0xFFA87E55),
             modifier = Modifier.size(16.dp)
@@ -941,7 +884,7 @@ private fun QuickActions(uiState: OverviewUiState, onAdd: () -> Unit) {
         QuickAction(
             label = "咖啡",
             amount = quickLabel(uiState.quickAmounts["咖啡"]),
-            icon = Icons.Outlined.LocalCafe,
+            icon = UiIcons.Coffee,
             tint = categoryAccent(null, "咖啡"),
             background = categoryAccent(null, "咖啡").copy(alpha = 0.20f),
             modifier = Modifier.weight(1f),
@@ -950,7 +893,7 @@ private fun QuickActions(uiState: OverviewUiState, onAdd: () -> Unit) {
         QuickAction(
             label = "餐饮",
             amount = quickLabel(uiState.quickAmounts["餐饮"]),
-            icon = Icons.Outlined.Restaurant,
+            icon = UiIcons.ToolsKitchen,
             tint = categoryAccent(null, "餐饮"),
             background = categoryAccent(null, "餐饮").copy(alpha = 0.20f),
             modifier = Modifier.weight(1f),
@@ -959,7 +902,7 @@ private fun QuickActions(uiState: OverviewUiState, onAdd: () -> Unit) {
         QuickAction(
             label = "交通",
             amount = quickLabel(uiState.quickAmounts["交通"]),
-            icon = Icons.Outlined.DirectionsBus,
+            icon = UiIcons.Bus,
             tint = categoryAccent(null, "交通"),
             background = categoryAccent(null, "交通").copy(alpha = 0.20f),
             modifier = Modifier.weight(1f),
@@ -968,7 +911,7 @@ private fun QuickActions(uiState: OverviewUiState, onAdd: () -> Unit) {
         QuickAction(
             label = "购物",
             amount = quickLabel(uiState.quickAmounts["购物"]),
-            icon = Icons.Outlined.ShoppingBag,
+            icon = UiIcons.ShoppingBag,
             tint = categoryAccent(null, "购物"),
             background = categoryAccent(null, "购物").copy(alpha = 0.20f),
             modifier = Modifier.weight(1f),
@@ -1021,21 +964,19 @@ private fun QuickAction(
 @Composable
 private fun BillsCard(uiState: OverviewUiState, onOpenSubscriptions: () -> Unit) {
     if (uiState.subscriptions.isEmpty()) {
-        val shape = RoundedCornerShape(Radius.lg)
-        Text(
-            "暂无待扣账单",
-            style = AppType.Body,
-            color = Faint,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(Surface)
-                .border(1.dp, Line, shape)
-                .padding(horizontal = 14.dp, vertical = 18.dp)
+        EmptyStateCard(
+            icon = UiIcons.Calendar,
+            title = "暂无待扣账单",
+            caption = "添加订阅、房租或话费，会按到期日显示在概览里",
+            actionLabel = "添加周期账单",
+            onAction = onOpenSubscriptions
         )
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    Column(
+        modifier = Modifier.animateContentSize(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
         uiState.subscriptions.forEach { sub ->
             SubscriptionTicket(
                 name = sub.name,
@@ -1061,7 +1002,7 @@ private fun BillsCard(uiState: OverviewUiState, onOpenSubscriptions: () -> Unit)
             )
             Spacer(Modifier.weight(1f))
             Icon(
-                imageVector = Icons.Outlined.ChevronRight,
+                imageVector = UiIcons.ChevronRight,
                 contentDescription = null,
                 tint = Color(0xFFB4B8C0),
                 modifier = Modifier.size(16.dp)
@@ -1079,24 +1020,20 @@ private fun RecentCard(
 ) {
     val shape = RoundedCornerShape(18.dp)
     if (uiState.recent.isEmpty()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(Surface)
-                .border(1.dp, Line, shape)
-                .clickable(onClick = onAdd)
-                .padding(vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text("还没有记账", style = AppType.SectionTitle, color = Ink)
-            Spacer(Modifier.height(4.dp))
-            Text("点这里或右上角 + 记第一笔", style = AppType.Caption, color = Faint)
-        }
+        EmptyStateCard(
+            icon = UiIcons.Receipt,
+            title = "还没有记账",
+            caption = "记下第一笔，概览会显示本月支出、预算和最近流水",
+            actionLabel = "记一笔",
+            onAction = onAdd
+        )
         return
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    Column(
+        modifier = Modifier.animateContentSize(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
         uiState.recent.forEach { item ->
             TransactionTicket(item) { onTransactionClick(item) }
         }

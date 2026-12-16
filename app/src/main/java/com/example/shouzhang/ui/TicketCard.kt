@@ -15,9 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +34,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -78,7 +76,11 @@ fun TicketCard(
 ) {
     val base = Surface
     val borderColor = Line
-    val clickModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+    val clickModifier = if (onClick != null) {
+        Modifier.pressable(onClick = onClick, role = Role.Button, pressedScale = 0.99f)
+    } else {
+        Modifier
+    }
 
     if (orientation == TicketOrientation.Horizontal) {
         val shape = remember(cutFraction) {
@@ -354,7 +356,7 @@ fun SubscriptionTicket(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Delete,
+                            imageVector = UiIcons.Trash,
                             contentDescription = "删除",
                             tint = Faint,
                             modifier = Modifier.size(Sizes.iconSm)
@@ -418,7 +420,7 @@ fun TransferTicket(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AppTile(
-                    icon = Icons.Outlined.SwapHoriz,
+                    icon = UiIcons.ArrowsExchange,
                     tint = accent,
                     background = accent.copy(alpha = 0.20f),
                     size = Sizes.iconTile

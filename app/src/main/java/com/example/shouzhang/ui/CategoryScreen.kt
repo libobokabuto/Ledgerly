@@ -1,6 +1,8 @@
 package com.example.shouzhang.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -23,10 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -59,6 +58,7 @@ import com.example.shouzhang.ui.theme.Line
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Red
+import com.example.shouzhang.ui.theme.Sizes
 import com.example.shouzhang.ui.theme.Surface
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,7 +87,7 @@ fun CategoryScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             RoundIconButton(
-                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                icon = UiIcons.ArrowLeft,
                 contentDescription = "返回",
                 onClick = onBack
             )
@@ -97,7 +97,7 @@ fun CategoryScreen(
                 Text("支出和收入分类", fontSize = 10.5.sp, color = Faint)
             }
             RoundIconButton(
-                icon = Icons.Outlined.Add,
+                icon = UiIcons.Plus,
                 contentDescription = "新增分类",
                 onClick = {
                     editing = null
@@ -205,7 +205,7 @@ private fun CategorySection(
                     Spacer(Modifier.width(10.dp))
                     Text(item.name, fontSize = 13.sp, color = Ink, modifier = Modifier.weight(1f))
                     Icon(
-                        imageVector = Icons.Outlined.ChevronRight,
+                        imageVector = UiIcons.ChevronRight,
                         contentDescription = null,
                         tint = Faint,
                         modifier = Modifier.size(16.dp)
@@ -291,21 +291,30 @@ private fun CategoryEditSheet(
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("EXPENSE" to "支出", "INCOME" to "收入").forEach { (value, label) ->
+                    val selected = type == value
+                    val background = animateColorAsState(
+                        targetValue = if (selected) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.05f),
+                        animationSpec = tween(140),
+                        label = "categoryTypeBg"
+                    ).value
+                    val textColor = animateColorAsState(
+                        targetValue = if (selected) Ink else Muted,
+                        animationSpec = tween(140),
+                        label = "categoryTypeText"
+                    ).value
                     Box(
                         Modifier
+                            .heightIn(min = Sizes.touchTarget)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                if (type == value) Color.White.copy(alpha = 0.14f)
-                                else Color.White.copy(alpha = 0.05f)
-                            )
-                            .clickable { type = value }
+                            .background(background)
+                            .pressable(onClick = { type = value })
                             .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         Text(
                             label,
                             fontSize = 11.5.sp,
-                            color = if (type == value) Ink else Muted,
-                            fontWeight = if (type == value) FontWeight.SemiBold else FontWeight.Normal
+                            color = textColor,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                         )
                     }
                 }
@@ -318,15 +327,22 @@ private fun CategoryEditSheet(
                 listOf("#5B8DEF", "#E08060", "#D99A5B", "#8C8F98", "#8CB4FF", "#A5A7AE").forEach { color ->
                     Box(
                         Modifier
-                            .size(28.dp)
+                            .size(Sizes.touchTarget)
                             .clip(CircleShape)
-                            .background(colorFromHex(color))
-                            .then(
-                                if (color == colorHex) Modifier.border(2.dp, Color.White, CircleShape)
-                                else Modifier
-                            )
-                            .clickable { colorHex = color }
-                    )
+                            .clickable { colorHex = color },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(colorFromHex(color))
+                                .then(
+                                    if (color == colorHex) Modifier.border(2.dp, Color.White, CircleShape)
+                                    else Modifier
+                                )
+                        )
+                    }
                 }
             }
 
@@ -357,7 +373,7 @@ private fun CategoryEditSheet(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(42.dp)
+                        .height(48.dp)
                         .clip(RoundedCornerShape(13.dp))
                         .clickable { confirmDelete = true },
                     contentAlignment = Alignment.Center

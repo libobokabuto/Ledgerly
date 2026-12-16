@@ -86,7 +86,6 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material.icons.extended)
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("dev.chrisbanes.haze:haze:1.2.2")
     implementation("net.lingala.zip4j:zip4j:2.11.5")

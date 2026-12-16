@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -38,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -105,7 +104,7 @@ fun TransactionDetailSheet(
                 )
                 Spacer(Modifier.weight(1f))
                 RoundIconButton(
-                    icon = Icons.Outlined.Close,
+                    icon = UiIcons.Close,
                     contentDescription = "关闭",
                     onClick = onDismiss
                 )
@@ -190,7 +189,7 @@ fun TransactionDetailSheet(
                     .height(52.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(Blue)
-                    .clickable(onClick = onAddAnother),
+                    .pressable(onClick = onAddAnother, role = Role.Button),
                 contentAlignment = Alignment.Center
             ) {
                 Text(

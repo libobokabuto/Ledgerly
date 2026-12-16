@@ -1,56 +1,47 @@
 package com.example.shouzhang.ui
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.AccountBalance
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.DirectionsBus
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LocalCafe
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Replay
-import androidx.compose.material.icons.outlined.TrendingUp
-import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.ShoppingBag
-import androidx.compose.material.icons.outlined.Wallet
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 
+@Composable
 fun categoryIcon(name: String?): ImageVector = when (name) {
-    "咖啡" -> Icons.Outlined.LocalCafe
-    "餐饮" -> Icons.Outlined.Restaurant
-    "交通" -> Icons.Outlined.DirectionsBus
-    "购物" -> Icons.Outlined.ShoppingBag
-    "居住" -> Icons.Outlined.Home
-    "工资", "奖金" -> Icons.Outlined.Payments
-    "退款" -> Icons.Outlined.Replay
-    "理财" -> Icons.Outlined.TrendingUp
-    "其他收入" -> Icons.Outlined.MoreHoriz
-    else -> Icons.AutoMirrored.Outlined.ReceiptLong
+    "咖啡" -> UiIcons.Coffee
+    "餐饮" -> UiIcons.ToolsKitchen
+    "交通" -> UiIcons.Bus
+    "购物" -> UiIcons.ShoppingBag
+    "居住" -> UiIcons.Home
+    "工资" -> UiIcons.CashBanknote
+    "奖金" -> UiIcons.Gift
+    "退款" -> UiIcons.ReceiptRefund
+    "理财" -> UiIcons.TrendingUp
+    "其他收入" -> UiIcons.Dots
+    else -> UiIcons.Receipt
 }
 
 /** Category icon when the category has a meaningful linear icon; null for generic/letter fallback. */
+@Composable
 fun categoryIconOrNull(name: String?): ImageVector? = when (name) {
-    "咖啡" -> Icons.Outlined.LocalCafe
-    "餐饮" -> Icons.Outlined.Restaurant
-    "交通" -> Icons.Outlined.DirectionsBus
-    "购物" -> Icons.Outlined.ShoppingBag
-    "居住" -> Icons.Outlined.Home
-    "工资", "奖金" -> Icons.Outlined.Payments
-    "退款" -> Icons.Outlined.Replay
-    "理财" -> Icons.Outlined.TrendingUp
-    "其他收入" -> Icons.Outlined.MoreHoriz
+    "咖啡" -> UiIcons.Coffee
+    "餐饮" -> UiIcons.ToolsKitchen
+    "交通" -> UiIcons.Bus
+    "购物" -> UiIcons.ShoppingBag
+    "居住" -> UiIcons.Home
+    "工资" -> UiIcons.CashBanknote
+    "奖金" -> UiIcons.Gift
+    "退款" -> UiIcons.ReceiptRefund
+    "理财" -> UiIcons.TrendingUp
+    "其他收入" -> UiIcons.Dots
     else -> null
 }
 
+@Composable
 fun accountIcon(type: String): ImageVector = when (type) {
-    "SAVINGS" -> Icons.Outlined.AccountBalance
-    "ALIPAY", "WECHAT" -> Icons.Outlined.AccountBalanceWallet
-    "CREDIT" -> Icons.Outlined.CreditCard
-    "VIRTUAL" -> Icons.Outlined.CreditCard
-    else -> Icons.Outlined.Wallet
+    "SAVINGS" -> UiIcons.BuildingBank
+    "ALIPAY", "WECHAT" -> UiIcons.Wallet
+    "CREDIT" -> UiIcons.CreditCard
+    "VIRTUAL" -> UiIcons.CreditCard
+    else -> UiIcons.Wallet
 }
 
 fun accountTypeLabel(type: String): String = when (type) {

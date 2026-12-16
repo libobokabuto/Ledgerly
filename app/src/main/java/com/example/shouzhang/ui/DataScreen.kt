@@ -23,8 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -132,7 +130,7 @@ fun DataScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RoundIconButton(
-                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                icon = UiIcons.ArrowLeft,
                 contentDescription = "返回",
                 onClick = onBack
             )
@@ -165,7 +163,7 @@ fun DataScreen(
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(46.dp)
+                        .height(48.dp)
                         .clip(RoundedCornerShape(13.dp))
                         .background(Color.White.copy(alpha = 0.07f))
                         .border(1.dp, Line, RoundedCornerShape(13.dp))
@@ -179,7 +177,7 @@ fun DataScreen(
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(46.dp)
+                        .height(48.dp)
                         .clip(RoundedCornerShape(13.dp))
                         .background(Color.White.copy(alpha = 0.07f))
                         .border(1.dp, Line, RoundedCornerShape(13.dp))

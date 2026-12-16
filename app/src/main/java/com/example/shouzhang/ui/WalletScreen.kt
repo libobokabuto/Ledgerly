@@ -15,9 +15,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,12 +67,12 @@ fun WalletScreen(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 RoundIconButton(
-                    icon = Icons.Outlined.Tune,
+                    icon = UiIcons.Adjustments,
                     contentDescription = "设置",
                     onClick = onSettings
                 )
                 RoundIconButton(
-                    icon = Icons.Outlined.Add,
+                    icon = UiIcons.Plus,
                     contentDescription = "记一笔",
                     onClick = onAdd,
                     emphasized = true
@@ -93,7 +90,12 @@ fun WalletScreen(
             onAction = onManageAccounts
         )
         Spacer(Modifier.height(Spacing.sm))
-        AccountCardStack(state.assets, isDebt = false, onAccountClick = onAccountClick)
+        AccountCardStack(
+            accounts = state.assets,
+            isDebt = false,
+            onAccountClick = onAccountClick,
+            onManageAccounts = onManageAccounts
+        )
 
         Spacer(Modifier.height(Spacing.xl))
         SectionHeader(
@@ -101,7 +103,12 @@ fun WalletScreen(
             hint = "共 ${formatMoney(state.debtTotalMinor)}"
         )
         Spacer(Modifier.height(Spacing.sm))
-        AccountCardStack(state.debts, isDebt = true, onAccountClick = onAccountClick)
+        AccountCardStack(
+            accounts = state.debts,
+            isDebt = true,
+            onAccountClick = onAccountClick,
+            onManageAccounts = onManageAccounts
+        )
 
         Spacer(Modifier.height(Spacing.lg))
         Text(
@@ -174,25 +181,21 @@ private fun NetCard(state: WalletUiState) {
 private fun AccountCardStack(
     accounts: List<AccountEntity>,
     isDebt: Boolean,
-    onAccountClick: (Long) -> Unit
+    onAccountClick: (Long) -> Unit,
+    onManageAccounts: () -> Unit
 ) {
-    val shape = RoundedCornerShape(Radius.lg)
     if (accounts.isEmpty()) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(Surface)
-                .border(Stroke.hairline, Line, shape)
-                .padding(vertical = Spacing.xl),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                if (isDebt) "没有欠款" else "还没有账户",
-                style = AppType.Caption,
-                color = Muted
-            )
-        }
+        EmptyStateCard(
+            icon = if (isDebt) UiIcons.CreditCard else UiIcons.BuildingBank,
+            title = if (isDebt) "没有欠款" else "还没有资产账户",
+            caption = if (isDebt) {
+                "信用卡、花呗等欠款账户会显示在这里"
+            } else {
+                "添加现金、银行卡或支付宝账户，余额会随记账自动更新"
+            },
+            actionLabel = if (isDebt) null else "管理账户",
+            onAction = if (isDebt) null else onManageAccounts
+        )
         return
     }
 

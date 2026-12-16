@@ -1,5 +1,7 @@
 package com.example.shouzhang.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,12 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -146,22 +142,30 @@ private fun SegControl(selected: ReportMode, onChange: (ReportMode) -> Unit) {
     ) {
         ReportMode.entries.forEach { mode ->
             val isSelected = mode == selected
+            val background = animateColorAsState(
+                targetValue = if (isSelected) Color.White.copy(alpha = 0.12f) else Color.Transparent,
+                animationSpec = tween(140),
+                label = "reportModeBg"
+            ).value
+            val textColor = animateColorAsState(
+                targetValue = if (isSelected) Ink else Muted,
+                animationSpec = tween(140),
+                label = "reportModeText"
+            ).value
             Box(
                 Modifier
-                    .width(44.dp)
-                    .height(34.dp)
+                    .width(48.dp)
+                    .height(48.dp)
                     .clip(RoundedCornerShape(9.dp))
-                    .background(
-                        if (isSelected) Color.White.copy(alpha = 0.12f) else Color.Transparent
-                    )
-                    .clickable { onChange(mode) },
+                    .background(background)
+                    .pressable(onClick = { onChange(mode) }),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = if (mode == ReportMode.Month) "月" else "年",
                     style = AppType.Label,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (isSelected) Ink else Muted
+                    color = textColor
                 )
             }
         }
@@ -181,13 +185,13 @@ private fun PeriodNavigator(
         Spacer(Modifier.weight(1f))
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .clickable(onClick = onPrevious),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Outlined.ChevronLeft,
+                imageVector = UiIcons.ChevronLeft,
                 contentDescription = "上一个周期",
                 tint = Muted,
                 modifier = Modifier.size(22.dp)
@@ -203,13 +207,13 @@ private fun PeriodNavigator(
         )
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .clickable(onClick = onNext),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Outlined.ChevronRight,
+                imageVector = UiIcons.ChevronRight,
                 contentDescription = "下一个周期",
                 tint = Muted,
                 modifier = Modifier.size(22.dp)
@@ -427,7 +431,7 @@ private fun BudgetCard(state: ReportUiState, onOpenBudget: () -> Unit) {
                     Spacer(Modifier.width(8.dp))
                     Text("去设置", style = AppType.Label, color = Blue)
                     Icon(
-                        imageVector = Icons.Outlined.ChevronRight,
+                        imageVector = UiIcons.ChevronRight,
                         contentDescription = null,
                         tint = Blue,
                         modifier = Modifier.size(16.dp)
@@ -960,9 +964,9 @@ private fun InsightsCard(state: ReportUiState) {
 @Composable
 private fun ReportInsightRow(insight: OverviewInsight) {
     val icon = when (insight.tone) {
-        InsightTone.Budget -> Icons.Outlined.Payments
-        InsightTone.Comparison -> Icons.AutoMirrored.Outlined.TrendingUp
-        InsightTone.Fixed -> Icons.Outlined.CalendarMonth
+        InsightTone.Budget -> UiIcons.Wallet
+        InsightTone.Comparison -> UiIcons.TrendingUp
+        InsightTone.Fixed -> UiIcons.Calendar
     }
     val tint = when (insight.tone) {
         InsightTone.Budget -> Blue

@@ -19,10 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,10 +83,10 @@ fun CalendarScreen(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StepperButton(Icons.Outlined.ChevronLeft, "上个月", viewModel::previousMonth)
-                StepperButton(Icons.Outlined.ChevronRight, "下个月", viewModel::nextMonth)
+                StepperButton(UiIcons.ChevronLeft, "上个月", viewModel::previousMonth)
+                StepperButton(UiIcons.ChevronRight, "下个月", viewModel::nextMonth)
                 RoundIconButton(
-                    icon = Icons.Outlined.Add,
+                    icon = UiIcons.Plus,
                     contentDescription = "记一笔",
                     onClick = onAdd,
                     emphasized = true

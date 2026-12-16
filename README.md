@@ -11,7 +11,8 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - [DECISIONS.md](DECISIONS.md)：产品、数据安全、导入、备份、发布的硬约束
 - [CHANGELOG.md](CHANGELOG.md)：版本记录
 - [MAIN_THREAD.md](MAIN_THREAD.md)：主线 / 执行对话协作方式和提示词
-- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)：内置字体与开源许可
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)：内置字体、线性图标、品牌图标与开源许可
+- [BRAND_ICONS.md](BRAND_ICONS.md)：内置品牌图标来源、许可与关键字映射
 
 ## 运行 App
 
@@ -71,18 +72,21 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - [x] 0.12 概览升级（未发布）：下一笔待扣票根主视觉与 7 天刻度、已花 / 预算还剩分段条、本周柱图、净资产 / 待扣信息卡、本地洞察
 - [x] 0.12 报告升级（未发布）：月 / 年摘要与同期对比、预算与每日可花、6 / 12 个月柱图与预计斜纹、多色分类环图、商户排行、本地洞察
 - [x] 0.12 应用内更新检查（未发布）：启动时检查 GitHub Release，提示“发现 0.12”，下载 APK 并校验 SHA-256，调起系统安装器由用户确认覆盖安装
+- [x] 0.12 图标、品牌与收尾（未发布）：统一 Tabler 线性图标、114 个内置品牌图标（已安装 App 优先、本地关键字匹配、分类 / 字母兜底）、统一空状态与下一步按钮、轻量动效与 48dp 点击区域、Noto Sans SC 子集裁剪（约 4.2 MB）、记一笔保存按钮固定在底部
 - [ ] 通知实时自动记账
 - [ ] 浅色主题
 
-![概览](screenshots/phone-final2-overview.png)
+> 以下 0.12 截图为**未发布版本**预览：当前工作区 `versionName` 仍为 `0.11` / `versionCode 5`，发布 0.12 后以正式 Release 截图为准。
+
+![概览（0.12 未发布）](screenshots/0.12-ui-05-final/overview-top.png)
 
 ![日历](screenshots/phone-final3-calendar.png)
 
-![报告](screenshots/phone-final3-report.png)
+![报告（0.12 未发布）](screenshots/0.12-ui-05-final/report-month-top.png)
 
-![钱包](screenshots/phone-final2-wallet.png)
+![钱包（0.12 未发布）](screenshots/0.12-ui-05-final/wallet-top.png)
 
-![记一笔](screenshots/phone-sheet2.png)
+![记一笔（0.12 未发布）](screenshots/0.12-ui-05-final/record-sheet.png)
 
 ![来源与付款账户](screenshots/phone-record-source.png)
 
@@ -90,7 +94,7 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 ![流水详情](screenshots/phone-transaction-detail.png)
 
-![全部流水](screenshots/phone-transactions.png)
+![全部流水（0.12 未发布）](screenshots/0.12-ui-05-final/transactions-top.png)
 
 ![收入](screenshots/phone-record-income2.png)
 
@@ -122,7 +126,7 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 
 ![App 图标](screenshots/app-icon.png)
 
-![周期账单](screenshots/phone-subscriptions.png)
+![周期账单（0.12 未发布）](screenshots/0.12-ui-05-final/subscriptions-top.png)
 
 ![真实商户图标](screenshots/phone-merchant-icons.png)
 
@@ -146,7 +150,9 @@ Kotlin + Jetpack Compose 的 Android 记账 App。概览、日历、报告、钱
 - 导入用 SHA-256 指纹去重，重复文件再导入会自动跳过
 - 导入流水 `affectsBalance = false`：只补历史，不改账户当前余额\n- 手工记账可单独选“消费来源 / 收入来源”和“付款 / 入账账户”；来源写进 `merchant`，详情可看
 - 自动分类按商户关键词：瑞幸→咖啡、美团→餐饮、滴滴→交通、京东→购物、房租→居住
-- 账户和流水图标通过 PackageManager 读取已安装 App；未安装时回退分类图标
+- 账户和流水图标优先通过 PackageManager 读取已安装 App；未安装时使用内置品牌图标（本地关键字匹配，不联网），仍未命中时回退分类图标 / 品牌色字母
+- 内置 114 个品牌图标（Simple Icons CC0、9 个官方公开素材、1 个 Tabler 图标）与 46 个 Tabler 线性 UI 图标；来源、许可与映射见 `THIRD_PARTY_NOTICES.md`、`BRAND_ICONS.md` 与 `app/src/main/assets/licenses/`
+- Noto Sans SC 已裁剪为 GB2312 + App 界面字符子集（约 8.4k 码点，约 4.2 MB；完整可变字体约 17.8 MB），保留可变字重轴；子集外的生僻字回退系统字体
 - `app/schemas/` 已导出，后续加字段时按 Room 迁移写
 - 自动化测试：`./gradlew :app:testDebugUnitTest` 覆盖金额、日期、余额规则、重复检测、加密和备份编解码；`androidTest` 覆盖 Room `5→6` 迁移、仓库余额 / 撤销 / 自动入账、导入不改余额、疑似去重和完整备份恢复
 - AGP 9 + KSP 需要在 `gradle.properties` 打开 `android.disallowKotlinSourceSets=false`

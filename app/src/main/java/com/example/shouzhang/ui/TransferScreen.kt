@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,9 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,13 +33,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,13 +57,16 @@ import com.example.shouzhang.ui.theme.ShouzhangSans
 import com.example.shouzhang.ui.theme.Line
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
+import com.example.shouzhang.ui.theme.Sizes
 import com.example.shouzhang.ui.theme.Surface
 import java.time.Instant
 import java.time.ZoneId
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TransferScreen(
     onBack: () -> Unit,
+    onManageAccounts: () -> Unit = {},
     onToast: (String) -> Unit,
     viewModel: TransferViewModel = viewModel()
 ) {
@@ -71,6 +77,8 @@ fun TransferScreen(
     var fromId by remember { mutableStateOf<Long?>(null) }
     var toId by remember { mutableStateOf<Long?>(null) }
     val zone = remember { ZoneId.systemDefault() }
+    val amountFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     val from = accounts.firstOrNull { it.id == fromId } ?: accounts.firstOrNull()
     val to = accounts.firstOrNull { it.id == toId }
@@ -89,7 +97,7 @@ fun TransferScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RoundIconButton(
-                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                icon = UiIcons.ArrowLeft,
                 contentDescription = "返回",
                 onClick = onBack
             )
@@ -128,7 +136,9 @@ fun TransferScreen(
                 ),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     cursorBrush = SolidColor(Ink),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(amountFocusRequester),
                     decorationBox = { inner ->
                         if (amount.isEmpty()) {
                 Text(
@@ -178,7 +188,7 @@ fun TransferScreen(
                     .height(50.dp)
                     .clip(RoundedCornerShape(15.dp))
                     .background(Color(0xFFE9E9EC))
-                    .clickable {
+                    .pressable(role = Role.Button, onClick = {
                         val minor = parseMoneyToMinor(amount) ?: 0L
                         val source = from
                         val target = to
@@ -193,17 +203,38 @@ fun TransferScreen(
                                 onToast("已转账")
                             }
                         }
-                    },
+                    }),
                 contentAlignment = Alignment.Center
             ) {
                 Text("保存转账", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF151517))
             }
         }
 
-        if (transfers.isNotEmpty()) {
-            Spacer(Modifier.height(18.dp))
-            Text("最近转账", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Muted)
-            Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(18.dp))
+        Text("最近转账", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Muted)
+        Spacer(Modifier.height(8.dp))
+        if (transfers.isEmpty()) {
+            if (accounts.size < 2) {
+                EmptyStateCard(
+                    icon = UiIcons.Wallet,
+                    title = "还没有转账",
+                    caption = "至少需要两个账户才能转账，先去钱包添加或管理账户",
+                    actionLabel = "管理账户",
+                    onAction = onManageAccounts
+                )
+            } else {
+                EmptyStateCard(
+                    icon = UiIcons.ArrowsExchange,
+                    title = "还没有转账记录",
+                    caption = "填写上方金额并选择「从」「到」账户，保存后会显示在这里；转账不计收支",
+                    actionLabel = "开始第一笔转账",
+                    onAction = {
+                        amountFocusRequester.requestFocus()
+                        keyboardController?.show()
+                    }
+                )
+            }
+        } else {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -244,10 +275,9 @@ fun TransferScreen(
                         )
                         IconButton(
                             onClick = { viewModel.delete(transfer) },
-                            modifier = Modifier.width(34.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Delete,
+                                imageVector = UiIcons.Trash,
                                 contentDescription = "删除转账",
                                 tint = Faint,
                                 modifier = Modifier.width(16.dp)
@@ -277,12 +307,13 @@ private fun AccountChipRow(
             val selected = account.id == selectedId
             Row(
                 Modifier
+                    .heightIn(min = Sizes.touchTarget)
                     .clip(RoundedCornerShape(11.dp))
                     .background(
                         if (selected) Color.White.copy(alpha = 0.13f)
                         else Color.White.copy(alpha = 0.05f)
                     )
-                    .clickable { onSelect(account.id) }
+                    .pressable(onClick = { onSelect(account.id) })
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

@@ -1,6 +1,8 @@
 package com.example.shouzhang.ui
 
 import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,12 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
@@ -45,8 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,11 +69,11 @@ import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Surface
 import com.example.shouzhang.ui.theme.White10
 
-enum class AppTab(val label: String, val icon: ImageVector) {
-    Overview("概览", Icons.Outlined.Home),
-    Calendar("日历", Icons.Outlined.CalendarMonth),
-    Report("报告", Icons.Outlined.BarChart),
-    Wallet("钱包", Icons.Outlined.AccountBalanceWallet)
+enum class AppTab(val label: String) {
+    Overview("概览"),
+    Calendar("日历"),
+    Report("报告"),
+    Wallet("钱包")
 }
 
 @Composable
@@ -169,6 +165,11 @@ fun ShouzhangApp(
         } else if (showTransfer) {
             TransferScreen(
                 onBack = { showTransfer = false },
+                onManageAccounts = {
+                    showTransfer = false
+                    showSettings = false
+                    showAccounts = true
+                },
                 onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
             )
         } else if (showBookkeeping) {
@@ -232,7 +233,8 @@ fun ShouzhangApp(
     if (showTransactions) {
         TransactionsScreen(
             onBack = { showTransactions = false },
-            onTransactionClick = { detailItem = it }
+            onTransactionClick = { detailItem = it },
+            onAdd = openNewRecord
         )
     } else if (accountDetailId != null) {
         AccountDetailScreen(
@@ -538,11 +540,11 @@ private fun BottomDock(
                     blurRadius = 20.dp
                 }
                 .glassSurface(CircleShape)
-                .clickable(onClick = onSearch),
+                .pressable(onClick = onSearch, role = Role.Button),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Outlined.Search,
+                imageVector = UiIcons.Search,
                 contentDescription = "搜索",
                 tint = Color(0xFFEDEEF1),
                 modifier = Modifier.size(22.dp)
@@ -558,9 +560,35 @@ private fun DockItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val icon = when (tab) {
+        AppTab.Overview -> UiIcons.Home
+        AppTab.Calendar -> UiIcons.Calendar
+        AppTab.Report -> UiIcons.ChartBar
+        AppTab.Wallet -> UiIcons.Wallet
+    }
+    val iconTint by animateColorAsState(
+        targetValue = if (selected) BlueBright else Color(0xFF8B8E97),
+        animationSpec = tween(160),
+        label = "dockIconTint"
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (selected) BlueBright else Color(0xFF8B8E97),
+        animationSpec = tween(160),
+        label = "dockLabelColor"
+    )
+    val selectedBackground by animateColorAsState(
+        targetValue = if (selected) Color.White.copy(alpha = 0.07f) else Color.Transparent,
+        animationSpec = tween(160),
+        label = "dockSelectedBackground"
+    )
+    val selectedBorder by animateColorAsState(
+        targetValue = if (selected) Color.White.copy(alpha = 0.09f) else Color.Transparent,
+        animationSpec = tween(160),
+        label = "dockSelectedBorder"
+    )
     Column(
         modifier = modifier
-            .clickable(onClick = onClick)
+            .pressable(onClick = onClick, role = Role.Tab, pressedScale = 0.94f)
             .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -569,25 +597,14 @@ private fun DockItem(
             modifier = Modifier
                 .size(32.dp)
                 .clip(CircleShape)
-                .then(
-                    if (selected) {
-                        Modifier
-                            .background(Color.White.copy(alpha = 0.07f))
-                            .border(
-                                width = 1.dp,
-                                color = Color.White.copy(alpha = 0.09f),
-                                shape = CircleShape
-                            )
-                    } else {
-                        Modifier
-                    }
-                ),
+                .background(selectedBackground)
+                .border(width = 1.dp, color = selectedBorder, shape = CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = tab.icon,
+                imageVector = icon,
                 contentDescription = tab.label,
-                tint = if (selected) BlueBright else Color(0xFF8B8E97),
+                tint = iconTint,
                 modifier = Modifier.size(19.dp)
             )
         }
@@ -598,7 +615,7 @@ private fun DockItem(
             lineHeight = 12.sp,
             maxLines = 1,
             fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-            color = if (selected) BlueBright else Color(0xFF8B8E97)
+            color = labelColor
         )
     }
 }

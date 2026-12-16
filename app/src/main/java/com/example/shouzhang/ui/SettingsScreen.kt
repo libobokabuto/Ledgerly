@@ -28,18 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material.icons.outlined.Vibration
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -131,7 +119,7 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             RoundIconButton(
-                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                icon = UiIcons.ArrowLeft,
                 contentDescription = "返回",
                 onClick = onBack
             )
@@ -142,14 +130,14 @@ fun SettingsScreen(
         Spacer(Modifier.height(16.dp))
         SettingsCard {
             SettingsRow(
-                icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                icon = UiIcons.Notebook,
                 title = "记账",
                 subtitle = "周期账单与固定扣款",
                 onClick = onOpenBookkeeping
             )
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             SettingsRow(
-                icon = Icons.Outlined.NotificationsActive,
+                icon = UiIcons.BellRinging,
                 title = "账单提醒",
                 subtitle = if (notificationsEnabled) "通知已开启 · 每天 09:00" else "系统未允许通知",
                 subtitleColor = if (notificationsEnabled) Faint else Amber,
@@ -173,14 +161,14 @@ fun SettingsScreen(
         Spacer(Modifier.height(12.dp))
         SettingsCard {
             SettingsRow(
-                icon = Icons.Outlined.Payments,
+                icon = UiIcons.Exchange,
                 title = "汇率",
                 subtitle = "当前仅支持人民币",
                 trailing = "人民币"
             )
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             SettingsRow(
-                icon = Icons.Outlined.Storage,
+                icon = UiIcons.Database,
                 title = "数据",
                 subtitle = "备份、恢复、自动备份、清空",
                 onClick = onOpenData
@@ -190,14 +178,14 @@ fun SettingsScreen(
         Spacer(Modifier.height(12.dp))
         SettingsCard {
             SettingsRow(
-                icon = Icons.Outlined.DarkMode,
+                icon = UiIcons.Moon,
                 title = "外观",
                 subtitle = "深色模式、藏起金额",
                 trailing = "固定深色"
             )
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             SettingsRow(
-                icon = Icons.Outlined.DarkMode,
+                icon = UiIcons.Contrast,
                 title = "纯黑背景",
                 subtitle = "OLED 纯黑，省电也更安静",
                 trailing = if (ThemeState.oledBlack) "开" else "关",
@@ -205,7 +193,7 @@ fun SettingsScreen(
             )
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             SettingsRow(
-                icon = Icons.Outlined.VisibilityOff,
+                icon = UiIcons.EyeOff,
                 title = "隐藏金额",
                 subtitle = "所有金额显示为 ••••",
                 trailing = if (Privacy.hidden) "开" else "关",
@@ -213,7 +201,7 @@ fun SettingsScreen(
             )
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             SettingsRow(
-                icon = Icons.Outlined.Vibration,
+                icon = UiIcons.DeviceMobileVibration,
                 title = "体验",
                 subtitle = "震动反馈",
                 trailing = "已开启"
@@ -223,7 +211,7 @@ fun SettingsScreen(
         Spacer(Modifier.height(12.dp))
         SettingsCard {
             SettingsRow(
-                icon = Icons.Outlined.SystemUpdate,
+                icon = UiIcons.Refresh,
                 title = "检查更新",
                 subtitle = updateSubtitle,
                 subtitleColor = if (updateState.manualError) Amber else Faint,
@@ -232,7 +220,7 @@ fun SettingsScreen(
             )
             HorizontalDivider(color = LineSoft, thickness = 1.dp)
             SettingsRow(
-                icon = Icons.Outlined.Info,
+                icon = UiIcons.InfoCircle,
                 title = "关于",
                 subtitle = "简账 · $versionName",
                 onClick = {
@@ -322,7 +310,7 @@ internal fun SettingsRow(
         }
         if (onClick != null) {
             Icon(
-                imageVector = Icons.Outlined.ChevronRight,
+                imageVector = UiIcons.ChevronRight,
                 contentDescription = null,
                 tint = Faint,
                 modifier = Modifier.size(16.dp)

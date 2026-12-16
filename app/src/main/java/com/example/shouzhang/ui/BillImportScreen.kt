@@ -3,6 +3,8 @@ package com.example.shouzhang.ui
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,8 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shouzhang.data.BillSource
 import com.example.shouzhang.ui.theme.Amber
+import com.example.shouzhang.ui.theme.AppType
 import com.example.shouzhang.ui.theme.Blue
 import com.example.shouzhang.ui.theme.Faint
 import com.example.shouzhang.ui.theme.Ink
@@ -55,6 +57,7 @@ import com.example.shouzhang.ui.theme.Line
 import com.example.shouzhang.ui.theme.LineSoft
 import com.example.shouzhang.ui.theme.Muted
 import com.example.shouzhang.ui.theme.Positive
+import com.example.shouzhang.ui.theme.Sizes
 import com.example.shouzhang.ui.theme.Surface
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -109,7 +112,7 @@ fun BillImportScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RoundIconButton(
-                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                icon = UiIcons.ArrowLeft,
                 contentDescription = "返回",
                 onClick = onBack
             )
@@ -130,24 +133,34 @@ fun BillImportScreen(
         ) {
             BillSource.entries.forEach { item ->
                 val selected = item == source
+                val background = animateColorAsState(
+                    targetValue = if (selected) Color.White.copy(alpha = 0.13f) else Color.Transparent,
+                    animationSpec = tween(140),
+                    label = "sourceBg"
+                ).value
+                val textColor = animateColorAsState(
+                    targetValue = if (selected) Ink else Muted,
+                    animationSpec = tween(140),
+                    label = "sourceText"
+                ).value
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(38.dp)
+                        .height(48.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) Color.White.copy(alpha = 0.13f) else Color.Transparent)
-                        .clickable {
+                        .background(background)
+                        .pressable(onClick = {
                             source = item
                             preview = null
                             decisions = emptyMap()
-                        },
+                        }),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         item.label,
                         fontSize = 12.5.sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (selected) Ink else Muted
+                        color = textColor
                     )
                 }
             }
@@ -199,33 +212,38 @@ fun BillImportScreen(
                 )
             }
 
-            Spacer(Modifier.height(14.dp))
+        }
+
+        if (loading) {
+            Spacer(Modifier.height(12.dp))
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFE9E9EC))
-                    .clickable(enabled = !loading) {
-                        picker.launch(arrayOf("*/*"))
-                    },
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Surface)
+                    .border(1.dp, Line, RoundedCornerShape(18.dp))
+                    .padding(vertical = 28.dp),
                 contentAlignment = Alignment.Center
             ) {
-                if (loading) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = Color(0xFF151517),
+                        color = Blue,
                         strokeWidth = 2.dp
                     )
-                } else {
-                    Text(
-                        "选择账单文件",
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF151517)
-                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text("正在解析账单…", style = AppType.Caption, color = Muted)
                 }
             }
+        } else if (preview == null) {
+            Spacer(Modifier.height(12.dp))
+            EmptyStateCard(
+                icon = UiIcons.FileImport,
+                title = "还没有选择账单",
+                caption = "先按上面的步骤导出账单，再选择文件预览；导入只补历史流水，不改变账户当前余额",
+                actionLabel = "选择账单文件",
+                onAction = { picker.launch(arrayOf("*/*")) }
+            )
         }
 
         preview?.let { data ->
@@ -386,6 +404,20 @@ fun BillImportScreen(
                         color = if (canCommit) Color(0xFF151517) else Faint
                     )
                 }
+                Spacer(Modifier.height(4.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Sizes.touchTarget)
+                        .clip(RoundedCornerShape(12.dp))
+                        .pressable(
+                            enabled = !loading,
+                            onClick = { picker.launch(arrayOf("*/*")) }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("重新选择文件", style = AppType.Label, color = Blue)
+                }
             }
         }
 
@@ -483,27 +515,39 @@ private fun DecisionChip(
     selectedColor: Color,
     onClick: () -> Unit
 ) {
+    val background = animateColorAsState(
+        targetValue = if (selected) selectedColor.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.05f),
+        animationSpec = tween(140),
+        label = "decisionBg"
+    ).value
+    val borderColor = animateColorAsState(
+        targetValue = if (selected) selectedColor.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.08f),
+        animationSpec = tween(140),
+        label = "decisionBorder"
+    ).value
+    val textColor = animateColorAsState(
+        targetValue = if (selected) Ink else Muted,
+        animationSpec = tween(140),
+        label = "decisionText"
+    ).value
     Box(
         Modifier
+            .heightIn(min = Sizes.touchTarget)
             .clip(RoundedCornerShape(10.dp))
-            .background(
-                if (selected) selectedColor.copy(alpha = 0.18f)
-                else Color.White.copy(alpha = 0.05f)
-            )
+            .background(background)
             .border(
                 1.dp,
-                if (selected) selectedColor.copy(alpha = 0.55f)
-                else Color.White.copy(alpha = 0.08f),
+                borderColor,
                 RoundedCornerShape(10.dp)
             )
-            .clickable(onClick = onClick)
+            .pressable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 7.dp)
     ) {
         Text(
             label,
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) Ink else Muted
+            color = textColor
         )
     }
 }

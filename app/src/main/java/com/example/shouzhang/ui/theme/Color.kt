@@ -11,7 +11,8 @@ val SurfaceHigh: Color get() = if (ThemeState.oledBlack) Color(0xFF101012) else 
 // Text
 val Ink = Color(0xFFF4F4F6)
 val Muted = Color(0xFF9A9CA4)
-val Faint = Color(0xFF6F717A)
+// Kept just above 4.5:1 on Surface / SurfaceHigh / Bg for the many 10–11sp captions.
+val Faint = Color(0xFF8A8C95)
 
 // Brand and semantic accents
 val Blue = Color(0xFF5B8DEF)
