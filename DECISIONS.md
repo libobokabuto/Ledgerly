@@ -92,6 +92,14 @@
 
 当前仓库：https://github.com/libobokabuto/Ledgerly （public）
 
+## 应用更新
+
+- 侧载 APK 没有应用商店自动更新能力；0.11 及以前需要手动下载新 APK 覆盖安装。
+- 数据线覆盖安装：同签名、versionCode 更高的 APK 用 `adb install -r`，保留数据；不要卸载。
+- 0.12 候选：应用内检查 GitHub Release 最新版本，提示后下载 APK，再由系统安装器确认。Android 不允许 App 静默安装更新。
+- 外部方案：Obtainium 可跟踪 GitHub Release 自动检查 / 下载 / 安装（安装时仍可能要求系统确认）。
+- 不要把自动更新做成后台静默替换；不要把 token 写进 App。
+
 ## 主线 / 执行对话分工
 
 - 主线只做产品、优先级、验收、发布节奏；不写代码、不贴大段日志。
